@@ -11,6 +11,12 @@ public interface AssessmentAttemptRepository extends JpaRepository<AssessmentAtt
 
     Optional<AssessmentAttempt> findByAttendanceId(String attendanceId);
 
+    List<AssessmentAttempt> findByAttendanceIdOrderByStartedAtAsc(String attendanceId);
+
+    Optional<AssessmentAttempt> findTopByAttendanceIdOrderByStartedAtDesc(String attendanceId);
+
+    long countByAttendanceId(String attendanceId);
+
     boolean existsByAttendanceId(String attendanceId);
 
     List<AssessmentAttempt> findByAttendanceIdIn(Collection<String> attendanceIds);

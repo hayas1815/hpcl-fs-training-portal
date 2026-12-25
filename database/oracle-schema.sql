@@ -106,15 +106,34 @@ CREATE INDEX ix_fs_att_employee ON fs_attendance(employee_id);
 
 CREATE TABLE fs_assessment_attempt (
   id VARCHAR2(36) PRIMARY KEY,
-  attendance_id VARCHAR2(36) NOT NULL UNIQUE,
+  attendance_id VARCHAR2(36) NOT NULL,
+  attempt_number NUMBER(10) DEFAULT 1 NOT NULL,
   question_ids VARCHAR2(1000) NOT NULL,
   selected_answers VARCHAR2(60),
   score NUMBER(10),
   passed NUMBER(1),
   started_at TIMESTAMP NOT NULL,
   submitted_at TIMESTAMP,
-  CONSTRAINT fk_fs_attempt_att FOREIGN KEY (attendance_id) REFERENCES fs_attendance(id) ON DELETE CASCADE
+  CONSTRAINT fk_fs_attempt_att FOREIGN KEY (attendance_id) REFERENCES fs_attendance(id) ON DELETE CASCADE,
+  CONSTRAINT uk_fs_attempt_number UNIQUE (attendance_id, attempt_number)
 );
+CREATE INDEX ix_fs_attempt_attendance ON fs_assessment_attempt(attendance_id);
+
+CREATE TABLE fs_notification_record (
+  id VARCHAR2(36) PRIMARY KEY,
+  employee_no VARCHAR2(8) NOT NULL,
+  recipient_email VARCHAR2(120) NOT NULL,
+  session_id VARCHAR2(36),
+  notification_type VARCHAR2(30) NOT NULL,
+  subject VARCHAR2(200) NOT NULL,
+  delivery_status VARCHAR2(30) NOT NULL,
+  error_message VARCHAR2(1000),
+  created_at TIMESTAMP NOT NULL,
+  delivered_at TIMESTAMP,
+  CONSTRAINT fk_fs_notification_session FOREIGN KEY (session_id) REFERENCES fs_training_session(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_fs_notification_employee ON fs_notification_record(employee_no);
+CREATE INDEX ix_fs_notification_status ON fs_notification_record(delivery_status);
 
 CREATE TABLE fs_feedback (
   id VARCHAR2(36) PRIMARY KEY,

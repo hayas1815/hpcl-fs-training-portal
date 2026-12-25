@@ -530,7 +530,7 @@ export default function TrainingDetailPage() {
       {resetTarget && (
         <ConfirmDialog
           title="Reset assessment attempt?"
-          message={`This clears the attempt of ${resetTarget.name} (${resetTarget.empNo}) – score ${resetTarget.score}/${resetTarget.totalQuestions} – and sets the attendance status back to Awaiting assessment. The participant can then take the test again from the participant link.`}
+          message={`This opens an additional retake opportunity for ${resetTarget.name} (${resetTarget.empNo}) – previous score ${resetTarget.score}/${resetTarget.totalQuestions}. Attempt history is retained, and the participant receives fresh questions in preference to questions from the previous attempt.`}
           confirmLabel="Reset attempt"
           busy={actionBusy}
           onConfirm={doReset}

@@ -48,6 +48,7 @@ public class SessionService {
     private final AssessmentAttemptRepository attemptRepository;
     private final FeedbackRepository feedbackRepository;
     private final QuestionRepository questionRepository;
+    private final NotificationService notificationService;
 
     public SessionService(TrainingSessionRepository sessionRepository,
                           TrainingTypeRepository trainingTypeRepository,
@@ -55,7 +56,8 @@ public class SessionService {
                           AttendanceRepository attendanceRepository,
                           AssessmentAttemptRepository attemptRepository,
                           FeedbackRepository feedbackRepository,
-                          QuestionRepository questionRepository) {
+                          QuestionRepository questionRepository,
+                          NotificationService notificationService) {
         this.sessionRepository = sessionRepository;
         this.trainingTypeRepository = trainingTypeRepository;
         this.employeeRepository = employeeRepository;
@@ -63,6 +65,7 @@ public class SessionService {
         this.attemptRepository = attemptRepository;
         this.feedbackRepository = feedbackRepository;
         this.questionRepository = questionRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -110,6 +113,9 @@ public class SessionService {
         if (!employees.isEmpty()) {
             List<Attendance> rows = new ArrayList<>();
             for (Employee employee : employees.values()) {
+                if (isTrainerEmployee(session, employee)) {
+                    continue;
+                }
                 Attendance a = new Attendance();
                 a.setSession(session);
                 a.setEmployee(employee);
@@ -117,8 +123,27 @@ public class SessionService {
                 rows.add(a);
             }
             attendanceRepository.saveAll(rows);
+            for (Employee employee : employees.values()) {
+                if (!isTrainerEmployee(session, employee)) notificationService.assigned(session, employee);
+            }
         }
         return toDetail(session);
+    }
+
+    private boolean isTrainerEmployee(TrainingSession session, Employee employee) {
+        if (employee == null) return false;
+        return session.getTrainers().stream().anyMatch(t ->
+                employee.getEmpNo().equals(t.getEmployeeNo()) ||
+                employee.getName().equalsIgnoreCase(t.getTrainerName().trim()));
+    }
+
+    private void validateTrainerAttendeeConflicts(TrainingSession session, Map<String, Employee> employees) {
+        for (Employee employee : employees.values()) {
+            if (isTrainerEmployee(session, employee)) {
+                throw ApiException.conflict("Employee " + employee.getEmpNo() + " - " + employee.getName()
+                        + " is assigned as a trainer and cannot also be added as an attendee.");
+            }
+        }
     }
 
     @Transactional
@@ -146,7 +171,13 @@ public class SessionService {
         session.setTrainingHours(TrainingCatalog.DURATION_HOURS.get(request.duration().trim()));
         session.setVenue(venue);
         session.replaceTrainers(resolveTrainers(request.trainers(), session));
+        Map<String, Employee> attendees = new HashMap<>();
+        for (Attendance attendance : attendanceRepository.findBySessionId(id)) {
+            attendees.put(attendance.getEmployee().getEmpNo(), attendance.getEmployee());
+        }
+        validateTrainerAttendeeConflicts(session, attendees);
         sessionRepository.save(session);
+        for (Employee employee : attendees.values()) notificationService.updated(session, employee);
         return toDetail(session);
     }
 
@@ -220,6 +251,10 @@ public class SessionService {
                 skipped.add(empNo + " – employee record is inactive");
                 continue;
             }
+            if (isTrainerEmployee(session, employee)) {
+                skipped.add(empNo + " – assigned as a trainer and cannot also be an attendee");
+                continue;
+            }
             Attendance a = new Attendance();
             a.setSession(session);
             a.setEmployee(employee);
@@ -230,6 +265,7 @@ public class SessionService {
         if (!toSave.isEmpty()) {
             attendanceRepository.saveAll(toSave);
             attendanceRepository.flush();
+            for (Attendance attendance : toSave) notificationService.assigned(session, attendance.getEmployee());
         }
         return new SessionDtos.AddAttendanceResult(added, skipped.size(), skipped, toDetail(session));
     }
@@ -245,23 +281,21 @@ public class SessionService {
         feedbackRepository.deleteByAttendanceId(attendanceId);
         attemptRepository.flush();
         feedbackRepository.flush();
+        TrainingSession session = attendance.getSession();
+        Employee removedEmployee = attendance.getEmployee();
         attendanceRepository.delete(attendance);
         attendanceRepository.flush();
+        notificationService.removed(session, removedEmployee);
         return toDetail(requireSession(sessionId));
     }
 
-    /** Clears an attendee's assessment attempt so the participant can take the test again (status back to Awaiting). */
+    /** Opens a further retake opportunity without deleting retained attempt history. */
     @Transactional
     public SessionDtos.SessionDetailDto resetAttempt(String sessionId, String attendanceId) {
         Attendance attendance = attendanceRepository.findById(attendanceId)
                 .orElseThrow(() -> ApiException.notFound("Attendee record not found."));
         if (!attendance.getSession().getId().equals(sessionId)) {
             throw ApiException.notFound("Attendee record not found for this training session.");
-        }
-        AssessmentAttempt attempt = attemptRepository.findByAttendanceId(attendanceId).orElse(null);
-        if (attempt != null) {
-            attemptRepository.delete(attempt);
-            attemptRepository.flush();
         }
         attendance.setStatus(AttendanceStatus.AWAITING_ASSESSMENT);
         attendance.setScore(null);
@@ -476,11 +510,14 @@ public class SessionService {
         attendance.sort(Comparator.comparing(a -> a.getEmployee().getEmpNo()));
 
         List<String> attendanceIds = attendance.stream().map(Attendance::getId).toList();
-        Map<String, AssessmentAttempt> attempts = new HashMap<>();
+        Map<String, List<AssessmentAttempt>> attemptHistory = new HashMap<>();
         Map<String, Feedback> feedbacks = new HashMap<>();
         if (!attendanceIds.isEmpty()) {
             for (AssessmentAttempt attempt : attemptRepository.findByAttendanceIdIn(attendanceIds)) {
-                attempts.put(attempt.getAttendance().getId(), attempt);
+                attemptHistory.computeIfAbsent(attempt.getAttendance().getId(), k -> new ArrayList<>()).add(attempt);
+            }
+            for (List<AssessmentAttempt> history : attemptHistory.values()) {
+                history.sort(Comparator.comparingInt(AssessmentAttempt::getAttemptNumber));
             }
             for (Feedback feedback : feedbackRepository.findByAttendanceIdIn(attendanceIds)) {
                 feedbacks.put(feedback.getAttendance().getId(), feedback);
@@ -493,7 +530,13 @@ public class SessionService {
         List<SessionDtos.AttendanceDto> attendanceDtos = new ArrayList<>();
         for (Attendance a : attendance) {
             Employee e = a.getEmployee();
-            AssessmentAttempt attempt = attempts.get(a.getId());
+            List<AssessmentAttempt> history = attemptHistory.getOrDefault(a.getId(), List.of());
+            AssessmentAttempt attempt = history.isEmpty() ? null : history.get(history.size() - 1);
+            List<SessionDtos.AttemptHistoryDto> historyDtos = history.stream()
+                    .map(at -> new SessionDtos.AttemptHistoryDto(at.getAttemptNumber(), at.getScore() == null ? 0 : at.getScore(),
+                            at.getSubmittedAt() == null ? null : TrainingCatalog.QUESTIONS_PER_TEST,
+                            Boolean.TRUE.equals(at.getPassed()), at.getStartedAt(), at.getSubmittedAt()))
+                    .toList();
             Feedback feedback = feedbacks.get(a.getId());
             switch (a.getStatus()) {
                 case PRESENT -> present++;
@@ -505,7 +548,8 @@ public class SessionService {
                     e.getSection(), e.getGender(), e.getEmail(), a.getStatus().name(), a.getScore(), a.getTotalQuestions(),
                     a.getAttemptedAt(),
                     attempt != null && attempt.getSubmittedAt() != null,
-                    feedback != null));
+                    feedback != null,
+                    historyDtos));
         }
 
         List<FeedbackDtos.FeedbackDto> feedbackDtos = feedbacks.values().stream()

@@ -599,7 +599,7 @@ class PortalIntegrationTest {
         assertThat(customSession.get("trainingHours").asInt()).isEqualTo(2);
         assertThat(customSession.get("assessmentReady").asBoolean()).isTrue();
 
-        // Reset attempt: the first participant's attempt is cleared so they can retake the test.
+        // Reset retake: current status is reopened while submitted attempt history is retained.
         JsonNode detail = getJson("/api/sessions/" + createdSessionId);
         String attendanceId = null;
         for (JsonNode a : detail.get("attendees")) {
@@ -613,7 +613,8 @@ class PortalIntegrationTest {
         for (JsonNode a : afterReset.get("attendees")) {
             if (a.get("empNo").asText().equals(pendingEmployee)) {
                 assertThat(a.get("status").asText()).isEqualTo("AWAITING_ASSESSMENT");
-                assertThat(a.get("attemptSubmitted").asBoolean()).isFalse();
+                assertThat(a.get("attemptSubmitted").asBoolean()).isTrue();
+                assertThat(a.get("attemptHistory").size()).isGreaterThanOrEqualTo(1);
                 assertThat(a.get("score").isNull()).isTrue();
             }
         }

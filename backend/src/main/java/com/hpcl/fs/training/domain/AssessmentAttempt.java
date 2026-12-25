@@ -5,27 +5,28 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+
 
 import java.time.LocalDateTime;
 
 /** One online assessment attempt per attendee. Holds the 10 randomly picked question ids and answers. */
 @Entity
-@Table(name = "FS_ASSESSMENT_ATTEMPT", uniqueConstraints = {
-        @UniqueConstraint(name = "UK_FS_ATT_ATTEMPT", columnNames = {"ATTENDANCE_ID"})
-})
+@Table(name = "FS_ASSESSMENT_ATTEMPT")
 public class AssessmentAttempt {
 
     @Id
     @Column(name = "ID", length = 36)
     private String id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ATTENDANCE_ID", nullable = false)
     private Attendance attendance;
+
+    @Column(name = "ATTEMPT_NUMBER", nullable = false)
+    private int attemptNumber = 1;
 
     /** Comma separated question ids in the order shown to the participant. */
     @Column(name = "QUESTION_IDS", length = 1000, nullable = false)
@@ -61,6 +62,8 @@ public class AssessmentAttempt {
     public void setId(String id) { this.id = id; }
     public Attendance getAttendance() { return attendance; }
     public void setAttendance(Attendance attendance) { this.attendance = attendance; }
+    public int getAttemptNumber() { return attemptNumber; }
+    public void setAttemptNumber(int attemptNumber) { this.attemptNumber = attemptNumber; }
     public String getQuestionIds() { return questionIds; }
     public void setQuestionIds(String questionIds) { this.questionIds = questionIds; }
     public String getSelectedAnswers() { return selectedAnswers; }

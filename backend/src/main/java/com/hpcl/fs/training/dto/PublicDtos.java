@@ -88,6 +88,9 @@ public final class PublicDtos {
             int questionBankCount,
             int passMark,
             int totalQuestionsInAssessment,
+            int attemptCount,
+            int retakeLimit,
+            boolean retakeAvailable,
             String message,
             AssessmentResultDto result) {
     }

@@ -29,6 +29,17 @@ spring:
 
 app:
   seed-types: true
+  assessment:
+    retake-limit: ${APP_ASSESSMENT_RETAKE_LIMIT:1}
+  mail:
+    enabled: ${APP_MAIL_ENABLED:false}
+    from: ${APP_MAIL_FROM:no-reply@hpcl.local}
+    host: ${APP_SMTP_HOST:localhost}
+    port: ${APP_SMTP_PORT:25}
+    username: ${APP_SMTP_USERNAME:}
+    password: ${APP_SMTP_PASSWORD:}
+    start-tls-enabled: ${APP_SMTP_STARTTLS:false}
+    ssl-enabled: ${APP_SMTP_SSL:false}
   jwt:
     # Override in production: set APP_JWT_SECRET (>= 32 characters)
     secret: ${APP_JWT_SECRET:fs-training-portal-demo-secret-key-change-me-in-production-2026}

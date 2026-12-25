@@ -15,6 +15,7 @@ import com.hpcl.fs.training.repository.FeedbackRepository;
 import com.hpcl.fs.training.repository.QuestionRepository;
 import com.hpcl.fs.training.repository.TrainingSessionRepository;
 import com.hpcl.fs.training.web.ApiException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +42,9 @@ public class AssessmentService {
     private final AssessmentAttemptRepository attemptRepository;
     private final FeedbackRepository feedbackRepository;
     private final QuestionRepository questionRepository;
+
+    @Value("${app.assessment.retake-limit:1}")
+    private int retakeLimit;
 
     public AssessmentService(TrainingSessionRepository sessionRepository,
                              AttendanceRepository attendanceRepository,
@@ -70,7 +75,7 @@ public class AssessmentService {
         String empNo = normalizeEmpNo(empNoRaw);
         Attendance attendance = requireAttendance(session, empNo);
         Employee employee = attendance.getEmployee();
-        AssessmentAttempt attempt = attemptRepository.findByAttendanceId(attendance.getId()).orElse(null);
+        AssessmentAttempt attempt = attemptRepository.findTopByAttendanceIdOrderByStartedAtDesc(attendance.getId()).orElse(null);
         int bankCount = (int) questionRepository.countByTrainingTypeIdAndActiveTrue(session.getTrainingType().getId());
         boolean bankReady = bankCount >= TrainingCatalog.QUESTIONS_PER_TEST;
         boolean evaluationSubmitted = attempt != null && attempt.getSubmittedAt() != null;
@@ -85,12 +90,16 @@ public class AssessmentService {
                     Boolean.TRUE.equals(attempt.getPassed()), attendance.getStatus(), questions, answers);
         }
 
-        boolean canStart = !evaluationSubmitted && session.isAssessmentOpen() && bankReady;
+        long attemptCount = attemptRepository.countByAttendanceId(attendance.getId());
+        boolean failedCanRetake = result != null && !result.passed() && attemptCount < retakeLimit + 1;
+        boolean canStart = ((!evaluationSubmitted || failedCanRetake) && session.isAssessmentOpen() && bankReady);
         String message;
         if (result != null) {
             message = result.passed()
                     ? "Assessment completed - you passed. Attendance is marked Present."
-                    : "Assessment completed - the score is below 7/10, so attendance is not marked Present. Please contact the F&S officer.";
+                    : (failedCanRetake
+                        ? "Your score is below 7/10. You may take the retake now; a fresh set of questions will be preferred."
+                        : "Your score is below 7/10 and no further retake is available. Attendance is Absent.");
         } else if (attemptInProgress) {
             message = "You have an assessment in progress. Continue to resume your saved set of 10 questions.";
         } else if (!bankReady) {
@@ -108,6 +117,7 @@ public class AssessmentService {
                 attendance.getStatus().name(), attendance.getScore(), attendance.getTotalQuestions(),
                 evaluationSubmitted, attemptInProgress, feedbackSubmitted, canStart, bankReady,
                 session.isAssessmentOpen(), bankCount, TrainingCatalog.PASS_MARK, TrainingCatalog.QUESTIONS_PER_TEST,
+                (int) attemptCount, retakeLimit, failedCanRetake,
                 message, result);
     }
 
@@ -120,10 +130,16 @@ public class AssessmentService {
         if (!session.isAssessmentOpen()) {
             throw ApiException.conflict("The assessment window is closed for this session. Please contact the F&S officer.");
         }
-        AssessmentAttempt attempt = attemptRepository.findByAttendanceId(attendance.getId()).orElse(null);
+        AssessmentAttempt attempt = attemptRepository.findTopByAttendanceIdOrderByStartedAtDesc(attendance.getId()).orElse(null);
         if (attempt != null && attempt.getSubmittedAt() != null) {
-            throw ApiException.conflict("You have already completed the assessment for this session (score "
-                    + attempt.getScore() + "/" + TrainingCatalog.QUESTIONS_PER_TEST + "). Only one attempt is allowed.");
+            if (Boolean.TRUE.equals(attempt.getPassed())) {
+                throw ApiException.conflict("You have already passed this assessment (score "
+                        + attempt.getScore() + "/" + TrainingCatalog.QUESTIONS_PER_TEST + ").");
+            }
+            long attemptCount = attemptRepository.countByAttendanceId(attendance.getId());
+            if (attemptCount >= retakeLimit + 1) {
+                throw ApiException.conflict("No further retakes are available for this assessment.");
+            }
         }
 
         List<Question> bank = questionRepository.findByTrainingTypeIdAndActiveTrueOrderByCreatedAtAsc(session.getTrainingType().getId());
@@ -133,13 +149,20 @@ public class AssessmentService {
         }
 
         List<Question> selected;
-        if (attempt == null) {
-            // Random selection: shuffle the bank and pick 10 questions.
+        if (attempt == null || attempt.getSubmittedAt() != null) {
             List<Question> pool = new ArrayList<>(bank);
+            if (attempt != null) {
+                Set<String> previousIds = split(attempt.getQuestionIds()).stream().collect(Collectors.toSet());
+                List<Question> freshPool = pool.stream()
+                        .filter(q -> !previousIds.contains(q.getId()))
+                        .collect(Collectors.toCollection(ArrayList::new));
+                if (freshPool.size() >= TrainingCatalog.QUESTIONS_PER_TEST) pool = freshPool;
+            }
             Collections.shuffle(pool, new SecureRandom());
             selected = new ArrayList<>(pool.subList(0, TrainingCatalog.QUESTIONS_PER_TEST));
             AssessmentAttempt created = new AssessmentAttempt();
             created.setAttendance(attendance);
+            created.setAttemptNumber((int) attemptRepository.countByAttendanceId(attendance.getId()) + 1);
             created.setQuestionIds(selected.stream().map(Question::getId).collect(Collectors.joining(",")));
             attemptRepository.save(created);
         } else {
@@ -159,7 +182,7 @@ public class AssessmentService {
         TrainingSession session = sessionByToken(token);
         String empNo = normalizeEmpNo(request.empNo());
         Attendance attendance = requireAttendance(session, empNo);
-        AssessmentAttempt attempt = attemptRepository.findByAttendanceId(attendance.getId())
+        AssessmentAttempt attempt = attemptRepository.findTopByAttendanceIdOrderByStartedAtDesc(attendance.getId())
                 .orElseThrow(() -> ApiException.conflict("The assessment has not been started yet. Please start the assessment first."));
         if (attempt.getSubmittedAt() != null) {
             throw ApiException.conflict("This assessment has already been submitted. Only one attempt is allowed.");

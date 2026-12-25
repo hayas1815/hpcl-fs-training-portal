@@ -232,6 +232,17 @@ For recurring compliance names, the seed/type names must match the source requir
 - ISO 45001 Internal Auditor Training
 - Refresher Training for F&S Employees
 
+## Project reports and deployment notes
+
+The FuelTrack-template-based HPCL internship report is available as:
+
+- `docs/reports/Project_Report_FuelTrack_Template.docx`
+- `docs/reports/Project_Report_FuelTrack_Template_With_Screenshots.pdf`
+
+VS Code, office-PC and hosting guidance is in:
+
+- `docs/reports/VSCode_Office_and_Deployment_Notes.md`
+
 ## Employee CSV format
 
 ```csv

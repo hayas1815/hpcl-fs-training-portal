@@ -109,7 +109,8 @@ export default function ParticipantPage() {
     setState(next);
     if (next.attemptSubmitted) {
       setResult(next.result || null);
-      if (!next.feedbackSubmitted && preferResult) setStep('result');
+      if (next.retakeAvailable && !next.result?.passed) setStep('result');
+      else if (!next.feedbackSubmitted && preferResult) setStep('result');
       else if (next.feedbackSubmitted) setStep('thanks');
       else setStep('feedback');
     } else {
@@ -529,10 +530,16 @@ export default function ParticipantPage() {
                 <span className={`pill ${result.passed ? 'pill-green' : 'pill-red'}`}><Icon name={result.passed ? 'checkCircle' : 'xCircle'} size={14} /> Attendance: {result.passed ? 'Present' : 'Absent'}</span>
                 <span className="pill pill-blue">{result.percentage}% score</span>
                 <span className="pill pill-grey">Pass mark {state.passMark}/10</span>
+                {state.retakeAvailable && <span className="pill pill-amber">Retake available · Attempt {state.attemptCount} of {state.retakeLimit + 1}</span>}
               </div>
             </div>
 
             <div className="p-action-row p-action-center">
+              {state.retakeAvailable && (
+                <button type="button" className="btn btn-primary btn-lg" onClick={() => { setResult(null); setStep('start'); }}>
+                  <Icon name="refresh" size={16} /> Start retake assessment
+                </button>
+              )}
               {!state.feedbackSubmitted && !feedbackDone ? (
                 <button type="button" className="btn btn-primary btn-lg" onClick={() => { setStep('feedback'); setTimeout(() => quizTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}>
                   <Icon name="star" size={17} /> Share your feedback

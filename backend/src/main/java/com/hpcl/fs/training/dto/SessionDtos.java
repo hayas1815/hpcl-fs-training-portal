@@ -52,6 +52,15 @@ public final class SessionDtos {
             int feedbackCount) {
     }
 
+    public record AttemptHistoryDto(
+            int attemptNumber,
+            int score,
+            Integer totalQuestions,
+            boolean passed,
+            LocalDateTime startedAt,
+            LocalDateTime submittedAt) {
+    }
+
     public record AttendanceDto(
             String id,
             String empNo,
@@ -67,7 +76,8 @@ public final class SessionDtos {
             Integer totalQuestions,
             LocalDateTime attemptedAt,
             boolean attemptSubmitted,
-            boolean feedbackSubmitted) {
+            boolean feedbackSubmitted,
+            List<AttemptHistoryDto> attemptHistory) {
     }
 
     public record FeedbackSummaryDto(
