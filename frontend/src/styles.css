@@ -2160,3 +2160,95 @@ select {
   .participant-main-centered .p-verify-form input,
   .participant-main-centered .p-verify-form .input-icon { width:100% !important; max-width:100% !important; }
 }
+
+/* Participant header: exact fixed left-center-right order */
+.p-topbar.hpcl-topbar {
+  height:96px !important;
+  min-height:96px !important;
+  display:block !important;
+  padding:0 !important;
+  background:linear-gradient(90deg,#3c3d82 0%,#5c3d72 35%,#963b46 68%,#a94b52 100%) !important;
+  border:0 !important;
+  border-bottom:3px solid #dadada !important;
+}
+.p-topbar-inner {
+  width:100% !important;
+  max-width:none !important;
+  height:96px !important;
+  min-height:96px !important;
+  margin:0 !important;
+  padding:0 18px 0 14px !important;
+  display:grid !important;
+  grid-template-columns:430px minmax(320px,1fr) 430px !important;
+  grid-template-rows:96px !important;
+  align-items:center !important;
+  gap:0 !important;
+  box-sizing:border-box !important;
+}
+.p-topbar-inner .p-brand {
+  grid-column:1 !important;
+  grid-row:1 !important;
+  height:96px;
+  display:flex;
+  align-items:center;
+  justify-self:start;
+  min-width:0;
+}
+.p-topbar-inner .p-brand-logo {
+  width:132px !important;
+  height:58px !important;
+  max-width:132px !important;
+  margin:0 10px 0 0;
+}
+.p-topbar-inner .p-brand > div {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.15;
+  white-space:normal;
+}
+.p-topbar-inner .p-brand > div b { font-size:15px !important; }
+.p-topbar-inner .p-brand > div span { font-size:12px !important; }
+.p-topbar-inner .p-topbar-title {
+  grid-column:2 !important;
+  grid-row:1 !important;
+  justify-self:center;
+  align-self:center;
+  width:100%;
+  text-align:center;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:#fff !important;
+  font-family:Arial,Helvetica,sans-serif !important;
+  font-size:28px !important;
+  font-weight:400 !important;
+  line-height:1;
+  margin:0;
+}
+.p-topbar-inner .p-close-button {
+  grid-column:3 !important;
+  grid-row:1 !important;
+  justify-self:end;
+  align-self:center;
+  height:36px;
+  width:auto;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin:0;
+  border:1px solid #ddd;
+  border-radius:5px;
+  background:#fff;
+  color:#333;
+  font-size:13px;
+  font-weight:700;
+  padding:7px 12px;
+}
+
+@media (max-width:900px) {
+  .p-topbar-inner {
+    grid-template-columns:300px minmax(220px,1fr) 120px !important;
+  }
+  .p-topbar-inner .p-topbar-title { font-size:21px !important; }
+}

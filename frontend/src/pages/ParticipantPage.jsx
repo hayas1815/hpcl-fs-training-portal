@@ -18,7 +18,7 @@ function ParticipantTopbar() {
           <span className="office-brand-sep" aria-hidden="true" />
           <div><b>Hindustan Petroleum Corporation Limited</b><span>(A Maharatna Company)</span></div>
         </div>
-        <strong className="p-topbar-title">Fire &amp; Safety Training &middot; Participant Assessment</strong>
+        <strong className="p-topbar-title">Fire &amp; Safety Training Participant</strong>
         <button type="button" className="p-close-button" onClick={() => {
           window.close();
           setTimeout(() => { if (!window.closed) window.location.assign('/login'); }, 100);
