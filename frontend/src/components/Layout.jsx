@@ -64,7 +64,7 @@ export default function Layout() {
       </main>
 
       <footer className="office-footer">
-        HPCL Fire &amp; Safety Training Management Portal · Demo build with synthetic data only
+        HPCL Fire &amp; Safety Training Management Portal
       </footer>
     </div>
   );

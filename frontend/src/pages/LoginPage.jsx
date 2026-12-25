@@ -120,7 +120,7 @@ export default function LoginPage() {
         <p className="login-participant-link">
           Are you a participant? <Link to="/participant/wpr-live-demo">Open the participant assessment link</Link>
         </p>
-        <p className="login-copy">Demo build uses synthetic data only. No real employee information is shown.</p>
+        <p className="login-copy">Fire &amp; Safety Training Management Portal</p>
       </main>
 
       <footer className="login-footer">
