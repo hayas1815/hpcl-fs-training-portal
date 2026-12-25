@@ -399,13 +399,13 @@ export default function ParticipantPage() {
         )}
 
         {/* ---------------- Step: start assessment ---------------- */}
-        {state && step === 'start' && !state.attemptSubmitted && (
+        {state && step === 'start' && (!state.attemptSubmitted || state.retakeAvailable) && (
           <section className="participant-card">
             <div className="p-step-head">
               <span className="step-badge">2</span>
               <div>
-                <h2>{state.attemptInProgress ? 'Continue your assessment' : 'Start the online assessment'}</h2>
-                <p>Ten multiple-choice questions for <b>{session.trainingName}</b>. Read each question and choose the one correct option (A–D).</p>
+                <h2>{state.attemptInProgress ? 'Continue your assessment' : state.retakeAvailable ? 'Start a fresh retake assessment' : 'Start the online assessment'}</h2>
+                <p>{state.retakeAvailable ? 'A new set of 10 questions is prepared for this retake.' : 'Ten multiple-choice questions'} for <b>{session.trainingName}</b>. Read each question and choose the one correct option (A–D).</p>
               </div>
             </div>
 
@@ -422,14 +422,14 @@ export default function ParticipantPage() {
             <div className="p-start-grid">
               <div className="p-start-box"><Icon name="book" size={20} /><strong>10 questions</strong><span>Randomly picked from {state.questionBankCount} active questions in the bank</span></div>
               <div className="p-start-box"><Icon name="checkCircle" size={20} /><strong>7 correct to pass</strong><span>7 or more marks → attendance marked <b>Present</b></span></div>
-              <div className="p-start-box"><Icon name="clock" size={20} /><strong>One attempt</strong><span>You can move between questions before submitting</span></div>
+              <div className="p-start-box"><Icon name="clock" size={20} /><strong>{state.retakeAvailable ? 'Retake available' : 'One attempt'}</strong><span>{state.retakeAvailable ? 'Continue until you score 7 or more' : 'You can move between questions before submitting'}</span></div>
             </div>
 
             {startError && <div className="alert alert-danger"><Icon name="alert" size={16} /><span>{startError}</span></div>}
 
             <div className="p-action-row">
               <button type="button" className="btn btn-primary btn-lg" onClick={state.attemptInProgress ? resume : start} disabled={starting || bankBlocked || windowClosed}>
-                {starting ? 'Preparing your questions…' : state.attemptInProgress ? 'Resume assessment' : 'Start assessment'} {!starting && <Icon name="play" size={16} />}
+                {starting ? 'Preparing your questions…' : state.attemptInProgress ? 'Resume assessment' : state.retakeAvailable ? 'Start retake assessment' : 'Start assessment'} {!starting && <Icon name="play" size={16} />}
               </button>
               <span className="p-or">or</span>
               {!state.feedbackSubmitted ? (

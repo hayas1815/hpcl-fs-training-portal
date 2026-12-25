@@ -136,7 +136,7 @@ public class AssessmentService {
                 throw ApiException.conflict("You have already passed this assessment (score "
                         + attempt.getScore() + "/" + TrainingCatalog.QUESTIONS_PER_TEST + ").");
             }
-            // Retakes are unlimited while the participant has not reached the 7/10 pass mark.
+            // Latest attempt failed: a new attempt is allowed and the previous question set will be excluded when possible.
         }
 
         List<Question> bank = questionRepository.findByTrainingTypeIdAndActiveTrueOrderByCreatedAtAsc(session.getTrainingType().getId());
