@@ -2009,3 +2009,62 @@ select {
   .login-masthead-title,
   .p-topbar-title { font-size:24px !important; }
 }
+
+/* Participant page: centered, balanced and closeable */
+.p-topbar-inner {
+  grid-template-columns:430px minmax(260px,1fr) 430px !important;
+}
+.p-close-button {
+  grid-column:3;
+  justify-self:end;
+  align-self:center;
+  height:36px;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid rgba(255,255,255,.75);
+  border-radius:5px;
+  background:#fff;
+  color:#333;
+  font-size:13px;
+  font-weight:700;
+  padding:7px 12px;
+  cursor:pointer;
+  margin-right:8px;
+}
+.p-close-button:hover { background:#f2f2f2; }
+.p-main {
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  padding:18px 16px 30px;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:14px;
+}
+.participant-card {
+  width:100%;
+  margin-left:auto;
+  margin-right:auto;
+  border-radius:6px;
+  box-sizing:border-box;
+}
+.p-session-card { max-width:760px; }
+.p-rules { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.p-rules > div { justify-content:flex-start; }
+.p-verify-form {
+  max-width:420px;
+  width:100%;
+  margin:0;
+}
+.p-verify-form .btn { align-self:flex-start; }
+.p-step-head { align-items:flex-start; }
+.p-step-head h2 { font-size:18px; }
+.p-step-head p { max-width:620px; }
+
+@media (max-width:900px) {
+  .p-topbar-inner { grid-template-columns:1fr auto 1fr !important; }
+  .p-close-button { margin-right:0; }
+  .p-main { max-width:680px; }
+}
