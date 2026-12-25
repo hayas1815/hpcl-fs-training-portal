@@ -322,7 +322,7 @@ export default function ParticipantPage() {
     <div className="participant-page">
       <ParticipantTopbar />
 
-      <main className="p-main" ref={quizTopRef}>
+      <main className="p-main participant-main-centered" ref={quizTopRef}>
         <section className="participant-card p-session-card">
           <div className="p-session-head">
             <span className="eyebrow">Training session</span>
