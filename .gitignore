@@ -1,0 +1,9 @@
+frontend/node_modules/
+frontend/dist/
+backend/data/
+backend/target/
+.idea/
+.vscode/
+*.log
+.DS_Store
+.env

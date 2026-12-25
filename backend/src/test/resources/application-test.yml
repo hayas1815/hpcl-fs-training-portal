@@ -1,0 +1,19 @@
+# Test profile: in-memory H2 in Oracle compatibility mode, demo data seeded.
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: jdbc:h2:mem:fsportal-test;MODE=Oracle;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=FALSE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  seed-demo: true
+  jwt:
+    secret: fs-training-portal-test-secret-key-only-for-automated-tests-2026

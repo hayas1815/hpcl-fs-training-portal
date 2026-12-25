@@ -1,0 +1,99 @@
+server:
+  port: ${SERVER_PORT:8080}
+  compression:
+    enabled: true
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: fs-training-portal
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:demo}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  seed-types: true
+  jwt:
+    # Override in production: set APP_JWT_SECRET (>= 32 characters)
+    secret: ${APP_JWT_SECRET:fs-training-portal-demo-secret-key-change-me-in-production-2026}
+    expiry-minutes: ${APP_JWT_EXPIRY_MINUTES:480}
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080}
+  officer:
+    username: ${APP_OFFICER_USERNAME:fs.officer}
+    password: ${APP_OFFICER_PASSWORD:Fs@12345}
+    full-name: ${APP_OFFICER_NAME:F&S Nodal Officer}
+
+---
+# ---------------------------------------------------------------------------
+# DEMO profile (default): H2 file database in Oracle compatibility mode.
+# Zero setup - just run the jar. Data persists in ./data/fsportal-demo.*
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: demo
+  datasource:
+    url: jdbc:h2:file:./data/fsportal-demo;MODE=Oracle;DATABASE_TO_LOWER=FALSE;DEFAULT_NULL_ORDERING=HIGH;AUTO_SERVER=FALSE
+    driver-class-name: org.h2.Driver
+    username: fsportal
+    password: fsportal
+  jpa:
+    # H2 runs in Oracle compatibility mode (MODE=Oracle); the Oracle profile uses OracleDialect.
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: false
+
+app:
+  # The demo profile seeds synthetic demo data on first start (set SEED_DEMO=false to start empty).
+  seed-demo: ${SEED_DEMO:true}
+
+---
+# ---------------------------------------------------------------------------
+# ORACLE profile: used on the HPCL PC where Oracle is installed.
+# Configure via environment variables or edit application-oracle.yml directly.
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: oracle
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@//localhost:1521/XEPDB1}
+    driver-class-name: oracle.jdbc.OracleDriver
+    username: ${DB_USERNAME:FS_TRAINING}
+    password: ${DB_PASSWORD:FsTraining@2026}
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.OracleDialect
+        jdbc:
+          batch_size: 30
+
+app:
+  # The Oracle (production) profile never auto-seeds demo data.
+  seed-demo: ${SEED_DEMO:false}
