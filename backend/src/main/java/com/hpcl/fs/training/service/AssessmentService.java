@@ -43,7 +43,7 @@ public class AssessmentService {
     private final FeedbackRepository feedbackRepository;
     private final QuestionRepository questionRepository;
 
-    @Value("${app.assessment.retake-limit:1}")
+    @Value("${app.assessment.retake-limit:-1}")
     private int retakeLimit;
 
     public AssessmentService(TrainingSessionRepository sessionRepository,
@@ -91,7 +91,7 @@ public class AssessmentService {
         }
 
         long attemptCount = attemptRepository.countByAttendanceId(attendance.getId());
-        boolean failedCanRetake = result != null && !result.passed() && attemptCount < retakeLimit + 1;
+        boolean failedCanRetake = result != null && !result.passed();
         boolean canStart = ((!evaluationSubmitted || failedCanRetake) && session.isAssessmentOpen() && bankReady);
         String message;
         if (result != null) {
@@ -136,10 +136,7 @@ public class AssessmentService {
                 throw ApiException.conflict("You have already passed this assessment (score "
                         + attempt.getScore() + "/" + TrainingCatalog.QUESTIONS_PER_TEST + ").");
             }
-            long attemptCount = attemptRepository.countByAttendanceId(attendance.getId());
-            if (attemptCount >= retakeLimit + 1) {
-                throw ApiException.conflict("No further retakes are available for this assessment.");
-            }
+            // Retakes are unlimited while the participant has not reached the 7/10 pass mark.
         }
 
         List<Question> bank = questionRepository.findByTrainingTypeIdAndActiveTrueOrderByCreatedAtAsc(session.getTrainingType().getId());

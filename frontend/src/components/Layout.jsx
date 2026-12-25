@@ -24,14 +24,15 @@ export default function Layout() {
   };
 
   return (
-    <div className="office-shell">
-      <header className="office-topbar">
-        <div className="office-brand">
-          <img className="office-brand-logo" src={hpclLogo} alt="HPCL" />
+    <div className="office-shell hpcl-shell">
+      <header className="office-topbar hpcl-topbar">
+        <div className="office-brand hpcl-brand">
+          <img className="office-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
           <span className="office-brand-sep" aria-hidden="true" />
-          <span className="office-brand-text">Fire &amp; Safety Training Management</span>
+          <span className="office-brand-text"><b>Hindustan Petroleum Corporation Limited</b><small>(A Maharatna Company)</small></span>
         </div>
         <div className="office-topbar-right">
+          <strong className="portal-title">Fire &amp; Safety Training Management</strong>
           <span className="office-user"><Icon name="user" size={13} /> {user?.fullName || 'F&S Officer'} ({user?.username || 'fs.officer'})</span>
           <span className="office-date">{fmtDate(todayISO())}</span>
           <button type="button" className="office-logout" onClick={handleLogout} title="Sign out of the portal">

@@ -11,13 +11,14 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 
 function ParticipantTopbar() {
   return (
-    <header className="p-topbar">
+    <header className="p-topbar hpcl-topbar">
       <div className="p-topbar-inner">
-        <div className="p-brand">
-          <img className="p-brand-logo" src={hpclLogo} alt="HPCL" />
-          <div><span>Fire &amp; Safety Training &middot; Participant Portal</span></div>
+        <div className="p-brand hpcl-brand">
+          <img className="p-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
+          <span className="office-brand-sep" aria-hidden="true" />
+          <div><b>Hindustan Petroleum Corporation Limited</b><span>(A Maharatna Company)</span></div>
         </div>
-        <span className="p-topbar-tag">Online Assessment &amp; Feedback</span>
+        <strong className="p-topbar-title">Fire &amp; Safety Training &middot; Participant Assessment</strong>
       </div>
     </header>
   );
@@ -530,7 +531,7 @@ export default function ParticipantPage() {
                 <span className={`pill ${result.passed ? 'pill-green' : 'pill-red'}`}><Icon name={result.passed ? 'checkCircle' : 'xCircle'} size={14} /> Attendance: {result.passed ? 'Present' : 'Absent'}</span>
                 <span className="pill pill-blue">{result.percentage}% score</span>
                 <span className="pill pill-grey">Pass mark {state.passMark}/10</span>
-                {state.retakeAvailable && <span className="pill pill-amber">Retake available · Attempt {state.attemptCount} of {state.retakeLimit + 1}</span>}
+                {state.retakeAvailable && <span className="pill pill-amber">Retake available · Attempt {state.attemptCount + 1} · Unlimited until 7/10</span>}
               </div>
             </div>
 

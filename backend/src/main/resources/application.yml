@@ -30,7 +30,7 @@ spring:
 app:
   seed-types: true
   assessment:
-    retake-limit: ${APP_ASSESSMENT_RETAKE_LIMIT:1}
+    retake-limit: -1 # Unlimited failed retakes until the participant reaches 7/10
   mail:
     enabled: ${APP_MAIL_ENABLED:false}
     from: ${APP_MAIL_FROM:no-reply@hpcl.local}

@@ -51,14 +51,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <header className="login-masthead">
+    <div className="login-page hpcl-login">
+      <header className="login-masthead hpcl-topbar">
         <div className="login-masthead-inner">
-          <div className="office-brand">
-            <img className="office-brand-logo login-brand-logo" src={hpclLogo} alt="HPCL" />
+          <div className="office-brand hpcl-brand">
+            <img className="office-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
             <span className="office-brand-sep" aria-hidden="true" />
-            <span className="office-brand-text">Fire &amp; Safety Training Management Portal</span>
+            <span className="office-brand-text"><b>Hindustan Petroleum Corporation Limited</b><small>(A Maharatna Company)</small></span>
           </div>
+          <strong className="login-masthead-title">Fire &amp; Safety Training Management</strong>
           <span className="login-masthead-tag">Officer Sign In</span>
         </div>
       </header>
