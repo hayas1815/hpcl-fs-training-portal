@@ -2074,8 +2074,8 @@ select {
   background:#f5f6f7;
 }
 .participant-page .participant-main-centered {
-  width:760px !important;
-  max-width:760px !important;
+  width:100% !important;
+  max-width:1180px !important;
   margin:18px auto 34px !important;
   padding:0 !important;
   display:flex !important;
@@ -2085,8 +2085,8 @@ select {
   box-sizing:border-box !important;
 }
 .participant-main-centered > .participant-card {
-  width:760px !important;
-  max-width:760px !important;
+  width:100% !important;
+  max-width:1180px !important;
   margin:0 !important;
   box-sizing:border-box !important;
 }
