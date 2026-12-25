@@ -57,7 +57,7 @@ export default function LoginPage() {
           <div className="office-brand hpcl-brand">
             <img className="office-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
             <span className="office-brand-sep" aria-hidden="true" />
-            <span className="office-brand-text"><b>Hindustan Petroleum Corporation Limited</b><small>(A Maharatna Company)</small></span>
+            <span className="office-brand-text"><b>F&amp;S Training Portal</b></span>
           </div>
           <strong className="login-masthead-title">Fire &amp; Safety Training Management</strong>
           <span className="login-masthead-tag">Officer Sign In</span>

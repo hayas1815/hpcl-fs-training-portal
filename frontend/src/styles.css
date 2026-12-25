@@ -1804,3 +1804,74 @@ select {
 .modal { border-radius:5px; }
 .modal-head { background:#f3f3f3; border-bottom:1px solid #ddd; }
 .modal-foot { background:#f7f7f7; }
+
+/* Final official HPCL/MyHPCL header treatment */
+.hpcl-topbar,
+.office-topbar,
+.login-masthead,
+.p-topbar {
+  height: 96px;
+  min-height: 96px;
+  background:
+    linear-gradient(90deg,
+      #ffffff 0px,
+      #ffffff 178px,
+      #5d456e 178px,
+      #8a3c46 43%,
+      #a64f55 68%,
+      #b76568 100%) !important;
+  border-bottom: 3px solid #4d7da4;
+}
+.hpcl-brand,
+.office-brand,
+.p-brand {
+  height:96px;
+  display:flex;
+  align-items:center;
+}
+.office-brand-logo,
+.login-brand-logo,
+.p-brand-logo {
+  height:68px !important;
+  width:150px !important;
+  max-width:150px !important;
+  object-fit:contain;
+  object-position:left center;
+  background:#fff;
+  border:0;
+  border-right:0;
+  border-radius:0;
+  padding:5px 8px;
+  margin-left:0;
+}
+.office-brand-text,
+.office-brand-text b,
+.office-brand-text small,
+.office-user,
+.office-date,
+.portal-title,
+.login-masthead-title,
+.login-masthead-tag,
+.p-topbar-title,
+.p-brand > div b,
+.p-brand > div span {
+  color:#fff !important;
+}
+.office-brand-text {
+  padding-left:10px;
+  font-size:14px;
+  font-weight:700;
+}
+.office-brand-text b { font-size:14px; }
+.portal-title,
+.login-masthead-title,
+.p-topbar-title {
+  font-family:Arial,Helvetica,sans-serif;
+  font-size:29px !important;
+  font-weight:400;
+  color:#fff;
+  text-shadow:none;
+}
+.office-user,
+.office-date { font-size:13px; }
+.office-logout { background:#fff; color:#333; border:1px solid #ddd; }

@@ -16,7 +16,7 @@ function ParticipantTopbar() {
         <div className="p-brand hpcl-brand">
           <img className="p-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
           <span className="office-brand-sep" aria-hidden="true" />
-          <div><b>Hindustan Petroleum Corporation Limited</b><span>(A Maharatna Company)</span></div>
+          <div><b>F&amp;S Training Portal</b></div>
         </div>
         <strong className="p-topbar-title">Fire &amp; Safety Training &middot; Participant Assessment</strong>
       </div>
