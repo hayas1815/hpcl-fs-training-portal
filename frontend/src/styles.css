@@ -2631,14 +2631,163 @@ select {
   }
 }
 
-/* Absolute zero logo/company spacing */
+/* Consistent left-aligned logo, tight spacing, and uniform font sizes across all pages */
+.office-topbar.hpcl-topbar {
+  position:relative !important;
+  padding:0 20px 0 32px !important;
+  grid-template-columns:auto minmax(0,1fr) auto !important;
+  gap:16px !important;
+}
+.login-masthead.hpcl-topbar,
+.p-topbar.hpcl-topbar,
+.participant-page .p-topbar {
+  display:block !important;
+  padding:0 !important;
+}
+.login-masthead-inner,
+.p-topbar-inner,
+.participant-page .p-topbar-inner {
+  position:relative !important;
+  padding:0 20px 0 32px !important;
+  max-width:none !important;
+  width:100% !important;
+  display:grid !important;
+  grid-template-columns:auto minmax(0,1fr) auto !important;
+  grid-template-rows:96px !important;
+  gap:16px !important;
+  height:96px !important;
+  min-height:96px !important;
+  align-items:center !important;
+  box-sizing:border-box !important;
+}
 .participant-page .p-brand,
 .participant-page .hpcl-brand,
 .office-topbar .hpcl-brand,
-.login-masthead .hpcl-brand { gap:-2px !important; column-gap:-2px !important; }
+.office-topbar .office-brand,
+.login-masthead .hpcl-brand,
+.login-masthead .office-brand,
+.hpcl-brand,
+.office-brand,
+.p-brand {
+  grid-column:1 !important;
+  grid-row:1 !important;
+  width:auto !important;
+  min-width:0 !important;
+  height:96px !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  column-gap:10px !important;
+  justify-self:start !important;
+  margin:0 !important;
+  padding:0 !important;
+}
 .participant-page .p-brand-logo,
 .office-brand-logo,
 .login-brand-logo,
-.hpcl-logo { margin:0 !important; padding:0 !important; border:0 !important; }
+.p-brand-logo,
+.hpcl-logo {
+  flex:0 0 auto !important;
+  width:auto !important;
+  height:68px !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  object-fit:contain !important;
+  display:block !important;
+}
 .participant-page .p-brand > div,
-.office-brand-text { margin-left:-2px !important; padding-left:0 !important; }
+.office-brand-text,
+.p-brand > div {
+  margin:0 !important;
+  padding:0 !important;
+  flex:0 0 auto !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  line-height:1.2 !important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important;
+}
+.participant-page .p-brand > div b,
+.office-brand-text b,
+.p-brand > div b {
+  width:auto !important;
+  color:#fff !important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important;
+  font-size:14px !important;
+  font-weight:700 !important;
+  line-height:1.2 !important;
+  white-space:nowrap !important;
+}
+.participant-page .p-brand > div span,
+.office-brand-text small,
+.p-brand > div span {
+  width:auto !important;
+  color:#fff !important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important;
+  font-size:12px !important;
+  font-weight:400 !important;
+  line-height:1.2 !important;
+  margin-top:3px !important;
+  white-space:nowrap !important;
+}
+.portal-title,
+.login-masthead-title,
+.p-topbar-title,
+.p-topbar-inner .p-topbar-title,
+.participant-page .p-topbar-title {
+  position:absolute !important;
+  grid-column:auto !important;
+  grid-row:auto !important;
+  left:50% !important;
+  right:auto !important;
+  top:50% !important;
+  bottom:auto !important;
+  transform:translate(-50%,-50%) !important;
+  margin:0 !important;
+  width:auto !important;
+  max-width:none !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  color:#fff !important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important;
+  font-size:26px !important;
+  font-weight:700 !important;
+  letter-spacing:-0.2px !important;
+  line-height:1 !important;
+  pointer-events:none !important;
+}
+.office-topbar-right,
+.login-masthead-tag,
+.p-close-button,
+.p-topbar-inner .p-close-button,
+.participant-page .p-close-button {
+  grid-column:3 !important;
+  grid-row:1 !important;
+  justify-self:end !important;
+  position:static !important;
+  margin:0 !important;
+}
+@media (max-width:1050px) {
+  .portal-title,
+  .login-masthead-title,
+  .p-topbar-title,
+  .p-topbar-inner .p-topbar-title,
+  .participant-page .p-topbar-title {
+    font-size:26px !important;
+  }
+}
+@media (max-width:900px) {
+  .portal-title,
+  .login-masthead-title,
+  .p-topbar-title,
+  .p-topbar-inner .p-topbar-title,
+  .participant-page .p-topbar-title {
+    font-size:26px !important;
+  }
+}
