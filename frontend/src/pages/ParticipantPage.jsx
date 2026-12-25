@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icons.jsx';
-import hpclLogo from '../assets/hpcl-official-logo.png';
+import hpclLogo from '../assets/hpcl-official-logo.jpg';
 import { ConfirmDialog } from '../components/Modal.jsx';
 import { StarInput } from '../components/Ui.jsx';
 import { fmtDate, initials } from '../format.js';
@@ -16,7 +16,7 @@ function ParticipantTopbar() {
         <div className="p-brand hpcl-brand">
           <img className="p-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
           <span className="office-brand-sep" aria-hidden="true" />
-          <div><b>F&amp;S Training Portal</b></div>
+          <div><b>Hindustan Petroleum Corporation Limited</b><span>(A Maharatna Company)</span></div>
         </div>
         <strong className="p-topbar-title">Fire &amp; Safety Training &middot; Participant Assessment</strong>
       </div>

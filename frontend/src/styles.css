@@ -1875,3 +1875,137 @@ select {
 .office-user,
 .office-date { font-size:13px; }
 .office-logout { background:#fff; color:#333; border:1px solid #ddd; }
+
+/* AUTHORITY BLOCK: exact MyHPCL-style top header */
+.office-topbar.hpcl-topbar,
+.login-masthead.hpcl-topbar,
+.p-topbar.hpcl-topbar {
+  height: 96px !important;
+  min-height: 96px !important;
+  padding: 0 20px 0 0 !important;
+  display: grid !important;
+  grid-template-columns: 430px minmax(300px,1fr) 430px !important;
+  align-items: center !important;
+  background: linear-gradient(90deg,
+    #3c3d82 0%,
+    #5c3d72 35%,
+    #963b46 68%,
+    #a94b52 100%) !important;
+  border: 0 !important;
+  border-bottom: 3px solid #dadada !important;
+  color: #fff !important;
+}
+.hpcl-brand {
+  height:96px;
+  width:430px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-left:16px;
+  background:transparent;
+}
+.office-brand-logo,
+.login-brand-logo,
+.p-brand-logo,
+.hpcl-logo {
+  width:132px !important;
+  height:82px !important;
+  max-width:132px !important;
+  object-position:center;
+  object-fit:contain;
+  background:#fff !important;
+  background:#fff !important;
+  border:1px solid #e5e5e5 !important;
+  border-radius:0 !important;
+  padding:4px 7px !important;
+  object-fit:contain;
+  object-position:center;
+}
+.office-brand-sep { display:none !important; }
+.office-brand-text {
+  display:flex !important;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.18;
+  color:#fff !important;
+  white-space:nowrap;
+}
+.office-brand-text b { font-size:15px !important; font-weight:700; }
+.office-brand-text small { font-size:12px !important; margin-top:2px; }
+.p-brand > div {
+  display:flex !important;
+  flex-direction:column;
+  line-height:1.18;
+  color:#fff !important;
+}
+.p-brand > div b { font-size:15px !important; }
+.p-brand > div span { font-size:12px !important; margin-top:2px; }
+.portal-title,
+.login-masthead-title,
+.p-topbar-title {
+  grid-column:2;
+  justify-self:center;
+  align-self:center;
+  text-align:center;
+  margin:0;
+  color:#fff !important;
+  font-family:Arial,Helvetica,sans-serif !important;
+  font-size:30px !important;
+  font-weight:400 !important;
+  line-height:1;
+  letter-spacing:-.35px;
+  position:static !important;
+  transform:none !important;
+}
+.office-topbar-right {
+  grid-column:3;
+  justify-self:end;
+  align-self:center;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  margin:0;
+  color:#fff !important;
+  font-size:13px;
+}
+.office-user,
+.office-date { color:#fff !important; white-space:nowrap; }
+.office-logout {
+  height:36px;
+  min-height:36px;
+  border-radius:5px;
+  border:1px solid rgba(255,255,255,.78) !important;
+  background:#fff !important;
+  color:#333 !important;
+  padding:7px 12px;
+}
+.login-masthead-inner,
+.p-topbar-inner {
+  width:100% !important;
+  max-width:none !important;
+  height:96px;
+  min-height:96px;
+  display:grid !important;
+  grid-template-columns:430px minmax(300px,1fr) 430px !important;
+  align-items:center !important;
+  padding:0 20px 0 0 !important;
+  margin:0 !important;
+}
+.login-masthead-inner .office-brand,
+.p-topbar-inner .p-brand { grid-column:1; }
+.login-masthead-tag { grid-column:3; justify-self:end; color:#fff !important; }
+.p-topbar-tag { color:#fff !important; }
+
+@media (max-width:1050px) {
+  .office-topbar.hpcl-topbar,
+  .login-masthead.hpcl-topbar,
+  .p-topbar.hpcl-topbar,
+  .login-masthead-inner,
+  .p-topbar-inner {
+    grid-template-columns:340px minmax(260px,1fr) 300px !important;
+  }
+  .hpcl-brand { width:340px; }
+  .portal-title,
+  .login-masthead-title,
+  .p-topbar-title { font-size:24px !important; }
+}

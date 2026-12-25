@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { fmtDate, todayISO } from '../format.js';
 import Icon from './Icons.jsx';
-import hpclLogo from '../assets/hpcl-official-logo.png';
+import hpclLogo from '../assets/hpcl-official-logo.jpg';
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -29,10 +29,10 @@ export default function Layout() {
         <div className="office-brand hpcl-brand">
           <img className="office-brand-logo hpcl-logo" src={hpclLogo} alt="HPCL" />
           <span className="office-brand-sep" aria-hidden="true" />
-          <span className="office-brand-text"><b>F&amp;S Training Portal</b></span>
+          <span className="office-brand-text"><b>Hindustan Petroleum Corporation Limited</b><small>(A Maharatna Company)</small></span>
         </div>
+        <strong className="portal-title">Fire &amp; Safety Training Management</strong>
         <div className="office-topbar-right">
-          <strong className="portal-title">Fire &amp; Safety Training Management</strong>
           <span className="office-user"><Icon name="user" size={13} /> {user?.fullName || 'F&S Officer'} ({user?.username || 'fs.officer'})</span>
           <span className="office-date">{fmtDate(todayISO())}</span>
           <button type="button" className="office-logout" onClick={handleLogout} title="Sign out of the portal">
