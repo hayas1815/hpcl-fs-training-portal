@@ -79,7 +79,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .office-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .office-brand-logo {
   height: 28px; width: auto; max-width: 148px; object-fit: contain; object-position: left center;
-  background: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; padding: 2px 5px;
+  background: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; padding:0;
 }
 .login-brand-logo { height: 30px; }
 .office-brand strong { font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
@@ -837,7 +837,7 @@ input[type="file"] { padding: 3px; }
 .p-brand { display: flex; align-items: center; gap: 8px; }
 .p-brand-logo {
   height: 30px; width: auto; max-width: 158px; object-fit: contain; object-position: left center;
-  background: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; padding: 2px 5px; flex: none;
+  background: #fff; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; padding:0; flex: none;
 }
 .p-brand > div { display: flex; flex-direction: column; line-height: 1.2; }
 .p-brand strong { font-size: 14px; letter-spacing: 0.04em; color: #fff; }
@@ -1917,7 +1917,7 @@ select {
   background:#fff !important;
   border:1px solid #e5e5e5 !important;
   border-radius:0 !important;
-  padding:4px 7px !important;
+  padding:0 !important;
   object-fit:contain;
   object-position:center;
 }
@@ -2518,7 +2518,7 @@ select {
   height:96px !important;
   display:flex !important;
   align-items:center !important;
-  gap:10px !important;
+  gap:0 !important;
   margin:0 !important;
 }
 .participant-page .p-brand-logo {
@@ -2573,7 +2573,7 @@ select {
   height:36px !important;
   display:inline-flex !important;
   align-items:center !important;
-  gap:6px;
+  gap:0;
   margin:0 !important;
   z-index:100;
   border:1px solid #ddd;
@@ -2630,3 +2630,15 @@ select {
     max-width:calc(100vw - 28px) !important;
   }
 }
+
+/* Absolute zero logo/company spacing */
+.participant-page .p-brand,
+.participant-page .hpcl-brand,
+.office-topbar .hpcl-brand,
+.login-masthead .hpcl-brand { gap:0 !important; column-gap:0 !important; }
+.participant-page .p-brand-logo,
+.office-brand-logo,
+.login-brand-logo,
+.hpcl-logo { margin:0 !important; padding:0 !important; border:0 !important; }
+.participant-page .p-brand > div,
+.office-brand-text { margin-left:0 !important; padding-left:0 !important; }
