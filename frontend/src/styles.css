@@ -2210,7 +2210,7 @@ select {
   grid-template-columns:430px minmax(320px,1fr) 430px !important;
   grid-template-rows:96px !important;
   align-items:center !important;
-  gap:0 !important;
+  gap:-2px !important;
   box-sizing:border-box !important;
 }
 .p-topbar-inner .p-brand {
@@ -2518,7 +2518,7 @@ select {
   height:96px !important;
   display:flex !important;
   align-items:center !important;
-  gap:0 !important;
+  gap:-2px !important;
   margin:0 !important;
 }
 .participant-page .p-brand-logo {
@@ -2635,10 +2635,10 @@ select {
 .participant-page .p-brand,
 .participant-page .hpcl-brand,
 .office-topbar .hpcl-brand,
-.login-masthead .hpcl-brand { gap:0 !important; column-gap:0 !important; }
+.login-masthead .hpcl-brand { gap:-2px !important; column-gap:-2px !important; }
 .participant-page .p-brand-logo,
 .office-brand-logo,
 .login-brand-logo,
 .hpcl-logo { margin:0 !important; padding:0 !important; border:0 !important; }
 .participant-page .p-brand > div,
-.office-brand-text { margin-left:0 !important; padding-left:0 !important; }
+.office-brand-text { margin-left:-2px !important; padding-left:0 !important; }
