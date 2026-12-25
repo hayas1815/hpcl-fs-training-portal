@@ -2255,10 +2255,13 @@ select {
   margin:0;
 }
 .p-topbar-inner .p-close-button {
-  grid-column:3 !important;
-  grid-row:1 !important;
-  justify-self:end;
-  align-self:center;
+  position:absolute;
+  right:18px;
+  top:30px;
+  grid-column:none;
+  grid-row:none;
+  justify-self:auto;
+  align-self:auto;
   height:36px;
   width:auto;
   display:inline-flex;
@@ -2279,4 +2282,351 @@ select {
     grid-template-columns:300px minmax(220px,1fr) 120px !important;
   }
   .p-topbar-inner .p-topbar-title { font-size:21px !important; }
+}
+
+/* LOCKED: supplied HPCL Alumni Search header style */
+.office-topbar.hpcl-topbar,
+.login-masthead.hpcl-topbar,
+.p-topbar.hpcl-topbar {
+  height:96px !important;
+  min-height:96px !important;
+  display:grid !important;
+  grid-template-columns:430px minmax(300px,1fr) 430px !important;
+  grid-template-rows:96px !important;
+  align-items:center !important;
+  padding:0 20px 0 14px !important;
+  background:linear-gradient(90deg,#383d82 0%,#50427e 32%,#a13b49 72%,#ad4b55 100%) !important;
+  border:0 !important;
+  border-bottom:3px solid #dadada !important;
+}
+.hpcl-brand,
+.office-brand {
+  width:430px;
+  height:96px;
+  display:flex;
+  align-items:center;
+  justify-self:start;
+  gap:10px;
+}
+.office-brand-logo,
+.login-brand-logo,
+.p-brand-logo,
+.hpcl-logo {
+  width:118px !important;
+  height:68px !important;
+  max-width:118px !important;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent !important;
+  object-fit:contain;
+}
+.office-brand-sep { display:none !important; }
+.office-brand-text,
+.p-brand > div {
+  width:270px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.15;
+  color:#fff !important;
+}
+.office-brand-text b,
+.p-brand > div b { width:270px; font-size:13px !important; white-space:normal; }
+.office-brand-text small,
+.p-brand > div span { width:270px; font-size:11.5px !important; margin-top:3px; white-space:normal; }
+.portal-title,
+.login-masthead-title,
+.p-topbar-title {
+  grid-column:2 !important;
+  justify-self:center !important;
+  align-self:center !important;
+  margin:0 !important;
+  text-align:center;
+  white-space:nowrap;
+  color:#fff !important;
+  font-family:Arial,Helvetica,sans-serif !important;
+  font-size:30px !important;
+  font-weight:400 !important;
+  line-height:1;
+}
+.office-topbar-right,
+.login-masthead-tag,
+.p-close-button {
+  grid-column:3;
+  justify-self:end;
+  align-self:center;
+}
+
+/* Final visual correction: no logo padding, serif title, far-right Close */
+.office-brand-logo,
+.login-brand-logo,
+.p-brand-logo,
+.hpcl-logo {
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  padding:0 !important;
+  box-sizing:content-box !important;
+}
+.portal-title,
+.login-masthead-title,
+.p-topbar-inner .p-topbar-title,
+.p-topbar-title {
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-weight:700 !important;
+  letter-spacing:-.35px;
+}
+.p-topbar {
+  position:relative;
+}
+.p-topbar-inner {
+  position:relative;
+}
+.p-topbar-inner .p-close-button {
+  position:absolute !important;
+  right:18px !important;
+  top:30px !important;
+  z-index:20;
+  margin:0 !important;
+}
+
+/* Exact left brand and far-right close fix */
+.office-topbar.hpcl-topbar,
+.login-masthead.hpcl-topbar,
+.p-topbar.hpcl-topbar {
+  position:relative !important;
+  height:96px !important;
+  min-height:96px !important;
+  grid-template-columns:430px minmax(420px,1fr) 430px !important;
+  padding:0 20px 0 14px !important;
+}
+.hpcl-brand,
+.p-brand {
+  width:430px !important;
+  min-width:430px !important;
+  gap:10px !important;
+}
+.office-brand-logo,
+.login-brand-logo,
+.p-brand-logo,
+.hpcl-logo {
+  flex:0 0 118px !important;
+  width:118px !important;
+  height:68px !important;
+  max-width:118px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  object-fit:contain !important;
+}
+.office-brand-text,
+.p-brand > div {
+  flex:0 1 275px !important;
+  width:275px !important;
+  min-width:275px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:center !important;
+  white-space:normal !important;
+  overflow:visible !important;
+}
+.office-brand-text b,
+.p-brand > div b {
+  width:275px !important;
+  font-size:13px !important;
+  line-height:1.15 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+}
+.office-brand-text small,
+.p-brand > div span {
+  width:275px !important;
+  font-size:11.5px !important;
+  line-height:1.15 !important;
+  margin-top:3px;
+  white-space:normal !important;
+  overflow:visible !important;
+}
+.portal-title,
+.login-masthead-title,
+.p-topbar-title,
+.p-topbar-inner .p-topbar-title {
+  grid-column:2 !important;
+  width:100% !important;
+  max-width:none !important;
+  justify-self:center !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+  font-size:28px !important;
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-weight:700 !important;
+}
+.p-topbar-inner {
+  position:relative !important;
+  grid-template-columns:430px minmax(420px,1fr) 430px !important;
+}
+.p-close-button,
+.p-topbar-inner .p-close-button {
+  position:absolute !important;
+  right:18px !important;
+  top:30px !important;
+  left:auto !important;
+  margin:0 !important;
+  z-index:100;
+}
+
+/* ROUTE-SPECIFIC FINAL OVERRIDE: /participant/* */
+.participant-page {
+  min-height:100vh;
+  width:100%;
+  background:#f4f5f6;
+}
+.participant-page .p-topbar {
+  position:relative !important;
+  height:96px !important;
+  min-height:96px !important;
+  display:block !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-bottom:3px solid #dadada !important;
+  background:linear-gradient(90deg,#383d82 0%,#50427e 32%,#a13b49 72%,#ad4b55 100%) !important;
+}
+.participant-page .p-topbar-inner {
+  position:relative !important;
+  width:100% !important;
+  max-width:none !important;
+  height:96px !important;
+  min-height:96px !important;
+  margin:0 !important;
+  padding:0 20px 0 14px !important;
+  display:grid !important;
+  grid-template-columns:430px minmax(420px,1fr) 430px !important;
+  grid-template-rows:96px !important;
+  align-items:center !important;
+  box-sizing:border-box !important;
+}
+.participant-page .p-brand {
+  grid-column:1 !important;
+  grid-row:1 !important;
+  width:430px !important;
+  height:96px !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  margin:0 !important;
+}
+.participant-page .p-brand-logo {
+  flex:0 0 118px !important;
+  width:118px !important;
+  height:68px !important;
+  max-width:118px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  background:transparent !important;
+  object-fit:contain !important;
+}
+.participant-page .p-brand > div {
+  width:275px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  line-height:1.15 !important;
+}
+.participant-page .p-brand > div b {
+  width:275px !important;
+  color:#fff !important;
+  font-size:13px !important;
+  line-height:1.15 !important;
+  white-space:normal !important;
+}
+.participant-page .p-brand > div span {
+  width:275px !important;
+  color:#fff !important;
+  font-size:11.5px !important;
+  line-height:1.15 !important;
+  margin-top:3px;
+}
+.participant-page .p-topbar-title {
+  grid-column:2 !important;
+  grid-row:1 !important;
+  justify-self:center !important;
+  width:100% !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  overflow:visible !important;
+  color:#fff !important;
+  font-family:Georgia,"Times New Roman",serif !important;
+  font-size:28px !important;
+  font-weight:700 !important;
+  line-height:1;
+}
+.participant-page .p-close-button {
+  position:absolute !important;
+  right:18px !important;
+  top:30px !important;
+  height:36px !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  gap:6px;
+  margin:0 !important;
+  z-index:100;
+  border:1px solid #ddd;
+  border-radius:5px;
+  background:#fff;
+  color:#333;
+  font-size:13px;
+  font-weight:700;
+  padding:7px 12px;
+}
+.participant-page .p-main,
+.participant-page .participant-main-centered {
+  width:1180px !important;
+  max-width:1180px !important;
+  margin:18px auto 34px !important;
+  padding:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:14px !important;
+}
+.participant-page .participant-main-centered > .participant-card,
+.participant-page .p-main > .participant-card {
+  width:1180px !important;
+  max-width:1180px !important;
+  margin:0 !important;
+  box-sizing:border-box;
+}
+.participant-page .p-session-card { padding:0 !important; }
+.participant-page .p-session-head {
+  padding:14px 18px 12px !important;
+  text-align:left !important;
+}
+.participant-page .p-rules {
+  grid-template-columns:1fr 1fr 1fr !important;
+  padding:12px 18px !important;
+}
+.participant-page .p-rules > div { justify-content:flex-start !important; text-align:left !important; }
+.participant-page .p-step-head { display:flex !important; align-items:flex-start !important; text-align:left !important; }
+.participant-page .p-step-head > div { flex:1; }
+.participant-page .p-verify-form {
+  width:420px !important;
+  max-width:420px !important;
+  margin:0 !important;
+  align-items:flex-start !important;
+}
+
+@media (max-width:1220px) {
+  .participant-page .p-main,
+  .participant-page .participant-main-centered,
+  .participant-page .participant-main-centered > .participant-card,
+  .participant-page .p-main > .participant-card {
+    width:calc(100vw - 28px) !important;
+    max-width:calc(100vw - 28px) !important;
+  }
 }
