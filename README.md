@@ -24,13 +24,17 @@ docs/                        Screenshots and final reports
 
 ## Quick demo run on Mac
 
-Prerequisites: Java 17+, Maven 3.9+, Node 22+
+Prerequisites: Java 17+, Node 22+ (Maven wrapper is included; no separate Maven install needed).
+
+The script rebuilds the frontend and backend jar on every start, so it always runs the latest source code. To skip rebuilding when only restarting, use `SKIP_BUILD=1 ./scripts/run-demo-mac.sh`.
 
 ```bash
 cd /Users/dewanshsingh/Documents/intenship_haya
 chmod +x scripts/run-demo-mac.sh
 ./scripts/run-demo-mac.sh
 ```
+
+If the browser still shows an older version after rebuilding, stop every old server first (`pkill -f "fs-training-portal.jar"`), confirm port 8080 is free, restart the script, then hard-refresh the browser (`Cmd+Shift+R`).
 
 Open:
 
@@ -49,7 +53,7 @@ Participant demo:
 
 ```text
 http://localhost:8080/participant/wpr-live-demo
-``>
+```
 
 Stop the server:
 

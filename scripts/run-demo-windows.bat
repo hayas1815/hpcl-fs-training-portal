@@ -1,14 +1,16 @@
 @echo off
 setlocal
 cd /d "%~dp0\.."
-if not exist "backend\target\fs-training-portal.jar" (
+if not "%SKIP_BUILD%"=="1" (
+  echo Building frontend...
   cd frontend
-  call npm ci
+  if not exist node_modules call npm ci
   call npm run build
   cd ..
   if exist backend\src\main\resources\static rmdir /s /q backend\src\main\resources\static
   mkdir backend\src\main\resources\static
   xcopy /E /I /Y frontend\dist\* backend\src\main\resources\static\*
+  echo Building backend jar...
   cd backend
   call mvnw.cmd -q -DskipTests package
   cd ..
