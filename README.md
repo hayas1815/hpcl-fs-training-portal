@@ -154,6 +154,8 @@ set SERVER_PORT=8080
 set APP_CORS_ORIGINS=http://SERVER_IP:8080
 ```
 
+`APP_CORS_ORIGINS` accepts comma-separated origins and patterns, for example `https://*.trycloudflare.com` or `*` for a Cloudflare quick tunnel / LAN phone access. The launcher script sets it to `*`.
+
 Optional email/SMTP settings for password-reset emails (when these are disabled or delivery fails, the forgot-password screen shows a one-time demo reset link instead):
 
 ```bat

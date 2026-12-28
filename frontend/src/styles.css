@@ -2831,3 +2831,247 @@ select {
 .audit-table .audit-summary { max-width: 420px; min-width: 220px; }
 .audit-row-undone td { background: #faf6ec; color: #7a6a4a; }
 .audit-row-undone .audit-summary { text-decoration: line-through; text-decoration-color: #c8b78d; }
+
+/* ==========================================================================
+   Mobile / phone layout
+   ========================================================================== */
+@media (max-width: 720px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  .office-shell, .login-page, .participant-page { width: 100%; max-width: 100%; overflow-x: hidden; }
+
+  /* Admin top bar: logo + sign out on row 1, title on row 2 */
+  .office-topbar.hpcl-topbar {
+    position: relative !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 10px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 8px 12px !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    box-sizing: border-box !important;
+  }
+  .office-topbar.hpcl-topbar .office-brand.hpcl-brand {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    gap: 8px !important;
+  }
+  .office-topbar.hpcl-topbar .office-brand-logo,
+  .office-topbar.hpcl-topbar .hpcl-logo {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 40px !important;
+    max-width: 82px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .office-topbar.hpcl-topbar .office-brand-text,
+  .office-topbar.hpcl-topbar .office-brand-sep { display: none !important; }
+  .office-topbar.hpcl-topbar .portal-title {
+    position: static !important;
+    transform: none !important;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 2px 0 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+    pointer-events: auto !important;
+  }
+  .office-topbar.hpcl-topbar .office-topbar-right {
+    grid-column: auto !important;
+    justify-self: auto !important;
+    margin-left: auto !important;
+    gap: 6px !important;
+  }
+  .office-topbar.hpcl-topbar .office-user,
+  .office-topbar.hpcl-topbar .office-date { display: none !important; }
+  .office-topbar.hpcl-topbar .office-logout {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Login and participant mastheads */
+  .login-masthead.hpcl-topbar,
+  .p-topbar.hpcl-topbar,
+  .participant-page .p-topbar {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border-bottom-width: 2px !important;
+  }
+  .login-masthead-inner,
+  .p-topbar-inner,
+  .participant-page .p-topbar-inner {
+    position: relative !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px 10px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 12px !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    box-sizing: border-box !important;
+  }
+  .login-masthead .office-brand.hpcl-brand,
+  .p-topbar .p-brand.hpcl-brand,
+  .participant-page .p-brand.hpcl-brand {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 8px !important;
+  }
+  .login-masthead .office-brand-logo,
+  .login-masthead .login-brand-logo,
+  .p-topbar .p-brand-logo,
+  .participant-page .p-brand-logo {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 40px !important;
+    max-width: 82px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .login-masthead .office-brand-text,
+  .login-masthead .office-brand-sep,
+  .p-topbar .p-brand > div,
+  .p-topbar .office-brand-sep,
+  .participant-page .p-brand > div,
+  .participant-page .office-brand-sep { display: none !important; }
+  .login-masthead-tag {
+    grid-column: auto !important;
+    justify-self: auto !important;
+    margin-left: auto !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+  .login-masthead-title,
+  .p-topbar-title,
+  .p-topbar-inner .p-topbar-title,
+  .participant-page .p-topbar-title {
+    position: static !important;
+    transform: none !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    order: 3;
+    flex: 1 0 100%;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 2px 0 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+    pointer-events: auto !important;
+  }
+  .p-close-button,
+  .p-topbar-inner .p-close-button,
+  .participant-page .p-close-button {
+    position: static !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+    order: 2;
+    margin: 0 0 0 auto !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    z-index: 1;
+  }
+
+  /* Login form */
+  .login-body { width: 100%; padding: 14px 12px 20px !important; justify-content: flex-start !important; }
+  .login-card, .hpcl-login .login-card { width: 100% !important; max-width: 460px !important; padding: 16px 14px !important; }
+  .login-card-title h1 { font-size: 19px !important; }
+  .login-card-title p { font-size: 12.5px !important; }
+  .login-actions .btn { min-height: 38px; }
+  .demo-box { min-width: 0; overflow-wrap: anywhere; }
+  .login-participant-link { text-align: center; }
+  .login-footer { padding: 8px 12px !important; }
+
+  /* Navigation and content area */
+  .office-menubar-inner { flex-wrap: wrap !important; overflow-x: visible; padding: 0 6px !important; gap: 0 !important; }
+  .menu-item { flex: 0 0 auto; padding: 8px 9px !important; font-size: 11.5px !important; }
+  .menu-right { display: none !important; }
+  .office-content { width: 100% !important; max-width: 100% !important; min-width: 0 !important; padding: 10px 10px 22px !important; }
+  .office-content code, .office-content pre { max-width: 100% !important; overflow-wrap: anywhere !important; word-break: break-word !important; }
+  .office-content pre { white-space: pre-wrap !important; }
+  .toolbar { align-items: stretch !important; gap: 8px !important; }
+  .toolbar .search-box { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; }
+  .toolbar .inline-select { flex: 1 1 100% !important; min-width: 0 !important; justify-content: space-between !important; white-space: normal !important; }
+  .toolbar .inline-select select { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; }
+  .toolbar .toolbar-count { margin-left: 0 !important; width: 100% !important; }
+  .toolbar .filter-chips { width: 100% !important; }
+  .page, .page-head, .page-head > div { min-width: 0 !important; max-width: 100% !important; }
+  .page-head { align-items: flex-start !important; }
+  .page-actions { width: 100%; }
+  .page-actions .btn { flex: 1 1 auto; }
+  .dash-grid, .form-layout, .stat-row, .report-tabs, .settings-grid, .detail-meta { grid-template-columns: minmax(0, 1fr) !important; }
+  .dash-grid > *, .card, .card > *, .table-card, .table-wrap { min-width: 0 !important; max-width: 100% !important; }
+  .table-wrap { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  .table-wrap .table { min-width: max-content; }
+  .modal-backdrop { padding: 10px 8px !important; }
+  .modal { max-width: 100% !important; }
+  .form-grid, .share-grid, .feedback-summary, .p-rules { grid-template-columns: minmax(0, 1fr) !important; }
+  .tabs-head { overflow-x: auto; flex-wrap: nowrap !important; }
+  .tab-btn { flex: 0 0 auto; }
+  .detail-actions { width: 100%; }
+  .detail-actions .btn { flex: 1 1 auto; }
+  .link-strip { flex-wrap: wrap; }
+  .toast-stack { width: calc(100vw - 16px); right: 8px; top: 8px; }
+
+  /* Participant assessment page */
+  .participant-page .p-main,
+  .participant-page .participant-main-centered {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 12px auto 20px !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+  }
+  .participant-page .participant-main-centered > .participant-card,
+  .participant-page .p-main > .participant-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 12px !important;
+    box-sizing: border-box !important;
+  }
+  .participant-page .p-session-head,
+  .participant-main-centered .p-session-head { padding: 12px 14px !important; }
+  .participant-page .p-rules,
+  .participant-main-centered .p-rules { grid-template-columns: 1fr !important; gap: 8px !important; padding: 12px 14px !important; }
+  .participant-page .p-rules > div { border-right: 0 !important; }
+  .participant-page .p-verify-form,
+  .participant-page .p-verify-form .field,
+  .participant-page .p-verify-form input,
+  .participant-page .p-verify-form .input-icon,
+  .participant-main-centered .p-verify-form,
+  .participant-main-centered .p-verify-form .field,
+  .participant-main-centered .p-verify-form input,
+  .participant-main-centered .p-verify-form .input-icon {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .participant-page .p-start-grid,
+  .participant-page .p-thanks-summary { grid-template-columns: minmax(0, 1fr) !important; }
+  .participant-page .p-footer { padding: 9px 12px !important; }
+  .participant-page .p-session-head h1 { font-size: 20px !important; }
+}

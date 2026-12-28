@@ -161,45 +161,49 @@ export default function DashboardPage() {
           {data.upcomingSessions.length === 0 ? (
             <EmptyState icon="calendar" title="Nothing scheduled" text="Create a new training session to see it here." />
           ) : (
-            <table className="table table-compact">
-              <thead>
-                <tr><th>Date</th><th>Programme</th><th className="num">Attendees</th></tr>
-              </thead>
-              <tbody>
-                {data.upcomingSessions.map((s) => (
-                  <tr key={s.id}>
-                    <td className="nowrap">{fmtDate(s.dateFrom)}</td>
-                    <td>
-                      <Link to={`/trainings/${s.id}`} className="link-plain">{s.trainingName}</Link>
-                      <div className="cell-sub">{s.duration} · {s.venue}</div>
-                    </td>
-                    <td className="num">{s.totalAttendees}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="table-wrap">
+              <table className="table table-compact">
+                <thead>
+                  <tr><th>Date</th><th>Programme</th><th className="num">Attendees</th></tr>
+                </thead>
+                <tbody>
+                  {data.upcomingSessions.map((s) => (
+                    <tr key={s.id}>
+                      <td className="nowrap">{fmtDate(s.dateFrom)}</td>
+                      <td>
+                        <Link to={`/trainings/${s.id}`} className="link-plain">{s.trainingName}</Link>
+                        <div className="cell-sub">{s.duration} · {s.venue}</div>
+                      </td>
+                      <td className="num">{s.totalAttendees}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
         <section className="card span-3">
-          <table className="table table-compact activity-table">
-            <thead>
-              <tr>
-                <th>Month</th>
-                {data.monthlyTrend.map((m) => <th key={m.monthKey} className="num">{m.label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th>Sessions conducted</th>
-                {data.monthlyTrend.map((m) => <td key={m.monthKey} className="num">{m.sessions}</td>)}
-              </tr>
-              <tr>
-                <th>Employees marked Present</th>
-                {data.monthlyTrend.map((m) => <td key={m.monthKey} className="num">{m.trained}</td>)}
-              </tr>
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="table table-compact activity-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  {data.monthlyTrend.map((m) => <th key={m.monthKey} className="num">{m.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>Sessions conducted</th>
+                  {data.monthlyTrend.map((m) => <td key={m.monthKey} className="num">{m.sessions}</td>)}
+                </tr>
+                <tr>
+                  <th>Employees marked Present</th>
+                  {data.monthlyTrend.map((m) => <td key={m.monthKey} className="num">{m.trained}</td>)}
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </section>
       </div>
     </div>

@@ -45,7 +45,8 @@ app:
     secret: ${APP_JWT_SECRET:fs-training-portal-demo-secret-key-change-me-in-production-2026}
     expiry-minutes: ${APP_JWT_EXPIRY_MINUTES:480}
   cors:
-    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080}
+    # Comma-separated origins or patterns. Default allows local/LAN access and quick Cloudflare tunnels.
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:8081,http://127.0.0.1:8081,https://*.trycloudflare.com}
   officer:
     username: ${APP_OFFICER_USERNAME:fs.officer}
     password: ${APP_OFFICER_PASSWORD:Fs@12345}
