@@ -167,8 +167,6 @@ export default function TrainingTypesPage() {
   if (error) return <div className="alert alert-danger"><Icon name="alert" size={17} /><span>{error}</span></div>;
   if (!types) return <PageLoader label="Loading training types…" />;
 
-  const recurring = types.filter((t) => t.recurringReport);
-
   return (
     <div className="page">
       <div className="page-head">
@@ -179,18 +177,6 @@ export default function TrainingTypesPage() {
         <div className="page-actions">
           <Link to="/question-bank" className="btn btn-ghost"><Icon name="book" size={16} /> Question bank</Link>
           <button type="button" className="btn btn-primary" onClick={() => setModal({ mode: 'add' })}><Icon name="plus" size={17} /> Add training type</button>
-        </div>
-      </div>
-
-      <div className="info-banner card">
-        <div className="info-banner-icon"><Icon name="shield" size={22} /></div>
-        <div>
-          <strong>{types.length} training programmes configured · {recurring.length} recurring programmes drive the pending list</strong>
-          <p>
-            The 18 standard programmes from the F&amp;S specification are pre-loaded. Validity periods: Safety &amp; Emergency Preparedness Training – <b>3 years</b>,
-            Work Permit Refresher Training – <b>2 years</b>, ISO 45001 Internal Auditor Training – <b>3 years</b>, Refresher Training for F&amp;S Employees – <b>2 years</b>.
-            Officers can add new types here; they appear immediately in the Training Name dropdown.
-          </p>
         </div>
       </div>
 

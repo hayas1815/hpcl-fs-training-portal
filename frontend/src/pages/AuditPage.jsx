@@ -160,7 +160,6 @@ export default function AuditPage() {
                   <th>Action</th>
                   <th>Summary</th>
                   <th>Category</th>
-                  <th>Status</th>
                   <th></th>
                 </tr>
               </thead>
@@ -175,15 +174,6 @@ export default function AuditPage() {
                     </td>
                     <td className="audit-summary">{log.summary}</td>
                     <td><ToneBadge category={log.category} /></td>
-                    <td className="nowrap">
-                      {log.undone ? (
-                        <Badge tone="warning">Undone</Badge>
-                      ) : log.canUndo ? (
-                        <Badge tone="success" dot>Undo available</Badge>
-                      ) : (
-                        <Badge tone="neutral">Recorded</Badge>
-                      )}
-                    </td>
                     <td className="num nowrap">
                       {log.canUndo && (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUndoTarget(log)}>

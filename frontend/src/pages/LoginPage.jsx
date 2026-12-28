@@ -128,9 +128,8 @@ export default function LoginPage() {
 
       <main className="login-body">
         <form className="login-card" onSubmit={submit} noValidate>
-          <div className="login-card-title">
-            <h1>Officer Login</h1>
-            <p>Sign in with the designated F&amp;S Officer account to manage training sessions, attendance, online assessments, feedback and reports.</p>
+          <div className="login-card-title login-card-title-centered">
+            <h1>Login</h1>
           </div>
 
           <div className="login-row">

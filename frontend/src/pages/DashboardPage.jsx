@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, buildQuery } from '../api.js';
+import Icon from '../components/Icons.jsx';
 import { EmptyState, PageLoader, PhaseBadge, Stars } from '../components/Ui.jsx';
 import { fmtDate, frequencyLabel, todayISO } from '../format.js';
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [pendingRequest, setPendingRequest] = useState(null);
+  const [pendingTable, setPendingTable] = useState(null);
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -15,6 +20,42 @@ export default function DashboardPage() {
       .catch((err) => { if (alive) setError(err.message); });
     return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    if (!pendingRequest) {
+      setPendingTable(null);
+      setPendingError('');
+      setPendingLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setPendingLoading(true);
+    setPendingError('');
+    setPendingTable(null);
+    const params = buildQuery({
+      asOn: todayISO(),
+      trainingTypeId: pendingRequest.trainingTypeId || undefined,
+      format: 'json',
+    });
+    api(`/reports/pending${params}`)
+      .then((table) => { if (!cancelled) setPendingTable(table); })
+      .catch((err) => { if (!cancelled) setPendingError(err.message); })
+      .finally(() => { if (!cancelled) setPendingLoading(false); });
+    return () => { cancelled = true; };
+  }, [pendingRequest]);
+
+  useEffect(() => {
+    if (!pendingRequest) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPendingRequest(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.classList.add('modal-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.classList.remove('modal-open');
+    };
+  }, [pendingRequest]);
 
   if (error) {
     return <div className="alert alert-danger"><span>{error}</span></div>;
@@ -32,7 +73,13 @@ export default function DashboardPage() {
           <p>F&amp;S training overview as on {fmtDate(todayISO())}.</p>
         </div>
         <div className="page-actions">
-          <Link to="/reports?tab=pending" className="btn btn-ghost">Pending List Report</Link>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => setPendingRequest({ trainingTypeId: '', label: 'All recurring programmes' })}
+          >
+            Pending List Report
+          </button>
           <Link to="/trainings/new" className="btn btn-primary">New Training Session</Link>
         </div>
       </div>
@@ -65,7 +112,13 @@ export default function DashboardPage() {
                     return (
                       <tr key={p.trainingTypeId}>
                         <td>
-                          <Link to={`/reports?tab=pending&type=${p.trainingTypeId}`} className="link-strong">{p.name}</Link>
+                          <button
+                            type="button"
+                            className="pending-programme-link"
+                            onClick={() => setPendingRequest({ trainingTypeId: p.trainingTypeId, label: p.name })}
+                          >
+                            {p.name}
+                          </button>
                         </td>
                         <td className="nowrap">Every {frequencyLabel(p.frequencyMonths)}</td>
                         <td className="num">{p.totalEmployees}</td>
@@ -206,6 +259,60 @@ export default function DashboardPage() {
           </div>
         </section>
       </div>
+
+      {pendingRequest && (
+        <div className="side-drawer-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPendingRequest(null); }}>
+          <aside className="side-drawer" role="dialog" aria-modal="true" aria-label="Pending List Report">
+            <div className="side-drawer-head">
+              <div>
+                <h3>Pending List Report</h3>
+                <p>{pendingRequest.label} · as on {fmtDate(todayISO())}</p>
+              </div>
+              <button type="button" className="icon-btn" onClick={() => setPendingRequest(null)} aria-label="Close pending list">
+                <Icon name="x" size={18} />
+              </button>
+            </div>
+            <div className="side-drawer-body">
+              {pendingLoading ? (
+                <PageLoader label="Loading pending list…" />
+              ) : pendingError ? (
+                <div className="alert alert-danger"><Icon name="alert" size={17} /><span>{pendingError}</span></div>
+              ) : !pendingTable ? null : (
+                <>
+                  <div className="side-drawer-summary">
+                    <span className="pill pill-blue">{pendingTable.rows.length} pending record{pendingTable.rows.length === 1 ? '' : 's'}</span>
+                    <span className="muted">Read-only view</span>
+                  </div>
+                  {pendingTable.infoLines?.length > 0 && (
+                    <div className="report-info side-drawer-info">
+                      {pendingTable.infoLines.map((line, i) => <p key={i}>{line}</p>)}
+                    </div>
+                  )}
+                  <div className="table-wrap side-drawer-table-wrap">
+                    <table className="table report-table side-drawer-table">
+                      <thead>
+                        <tr>{pendingTable.columns.map((c, i) => <th key={i}>{c}</th>)}</tr>
+                      </thead>
+                      <tbody>
+                        {pendingTable.rows.length === 0 ? (
+                          <tr><td colSpan={pendingTable.columns.length} className="report-empty">No pending records found.</td></tr>
+                        ) : pendingTable.rows.map((row, r) => (
+                          <tr key={r}>{row.map((cell, c) => <td key={c}>{cell}</td>)}</tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {pendingTable.footerRows?.length > 0 && (
+                    <div className="report-footers side-drawer-footers">
+                      {pendingTable.footerRows.map((row, i) => <p key={i}>{row.filter(Boolean).join('     ')}</p>)}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
