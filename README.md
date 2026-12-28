@@ -264,6 +264,12 @@ The HPCL internship project report is available as:
 - `docs/reports/Project_Report.docx`
 - `docs/reports/Project_Report.pdf`
 
+## Demo video
+
+A short narrated walkthrough of the portal (login, dashboard pending-list drawer, training sessions, participant assessment, question bank, master data, reports and audit trail) is available at:
+
+- `docs/demo/HPCL_FS_Training_Portal_Demo.mp4`
+
 VS Code, office-PC and hosting guidance is in:
 
 - `docs/reports/VSCode_Office_and_Deployment_Notes.md`
