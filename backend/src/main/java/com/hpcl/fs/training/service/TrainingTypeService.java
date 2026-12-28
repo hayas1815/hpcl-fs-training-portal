@@ -8,7 +8,9 @@ import com.hpcl.fs.training.web.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Training programme master: standard list, frequency rules and officer-added custom programmes. */
 @Service
@@ -16,10 +18,13 @@ public class TrainingTypeService {
 
     private final TrainingTypeRepository typeRepository;
     private final QuestionRepository questionRepository;
+    private final AuditService auditService;
 
-    public TrainingTypeService(TrainingTypeRepository typeRepository, QuestionRepository questionRepository) {
+    public TrainingTypeService(TrainingTypeRepository typeRepository, QuestionRepository questionRepository,
+                               AuditService auditService) {
         this.typeRepository = typeRepository;
         this.questionRepository = questionRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -53,12 +58,22 @@ public class TrainingTypeService {
         type.setActive(request.active() == null || request.active());
         int maxOrder = typeRepository.findAll().stream().mapToInt(TrainingType::getSortOrder).max().orElse(0);
         type.setSortOrder(maxOrder + 1);
-        return toDto(typeRepository.save(type));
+        TrainingType saved = typeRepository.save(type);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("name", saved.getName());
+        details.put("frequencyMonths", saved.getFrequencyMonths());
+        details.put("recurringReport", saved.isRecurringReport());
+        details.put("applicableDepartments", splitDepartments(saved.getApplicableDepartments()));
+        auditService.record("TRAINING_TYPE_CREATED", AuditService.CATEGORY_TRAINING_TYPE, "TrainingType",
+                saved.getId(), saved.getName(), "Added training programme \"" + saved.getName() + "\"",
+                details, "TRAINING_TYPE_CREATE", auditService.snapshotTrainingType(saved));
+        return toDto(saved);
     }
 
     @Transactional
     public TrainingTypeDtos.TrainingTypeDto update(String id, TrainingTypeDtos.TrainingTypeRequest request) {
         TrainingType type = require(id);
+        AuditSnapshots.TrainingTypeSnapshot before = auditService.snapshotTrainingType(type);
         String name = request.name() == null ? "" : request.name().trim();
         if (name.isEmpty()) {
             throw ApiException.badRequest("Training name is required.");
@@ -82,7 +97,17 @@ public class TrainingTypeService {
             }
             type.setActive(request.active());
         }
-        return toDto(typeRepository.save(type));
+        TrainingType saved = typeRepository.save(type);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("name", saved.getName());
+        details.put("frequencyMonths", saved.getFrequencyMonths());
+        details.put("recurringReport", saved.isRecurringReport());
+        details.put("applicableDepartments", splitDepartments(saved.getApplicableDepartments()));
+        details.put("active", saved.isActive());
+        auditService.record("TRAINING_TYPE_UPDATED", AuditService.CATEGORY_TRAINING_TYPE, "TrainingType",
+                saved.getId(), saved.getName(), "Updated training programme \"" + saved.getName() + "\"",
+                details, "TRAINING_TYPE_UPDATE", before);
+        return toDto(saved);
     }
 
     @Transactional(readOnly = true)

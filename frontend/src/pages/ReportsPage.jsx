@@ -4,7 +4,7 @@ import { api, buildQuery, downloadFile } from '../api.js';
 import Icon from '../components/Icons.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { Field, Spinner } from '../components/Ui.jsx';
-import { addMonthsISO, todayISO } from '../format.js';
+import { addMonthsISO, limitEmpSearch, todayISO } from '../format.js';
 
 const TABS = [
   { key: 'employee', label: 'Employee-wise Record', short: 'Employee-wise', icon: 'user', desc: 'All trainings attended by one employee in the selected period.' },
@@ -231,15 +231,18 @@ export default function ReportsPage() {
   };
 
   const onEmpQueryChange = (value) => {
-    setEmpQuery(value);
+    // If the user is editing a selected "Name (empNo)" value, extract the typed part first
+    // so employee-number entry stays limited to 8 digits.
+    const cleaned = limitEmpSearch(value);
+    setEmpQuery(cleaned);
     setEmpOpen(true);
     // Typing a different value clears the earlier selection.
-    if (filters.empNo && !value.includes(`(${filters.empNo})`)) {
+    if (filters.empNo && !cleaned.includes(`(${filters.empNo})`)) {
       setFilters((f) => ({ ...f, empNo: '', empName: '' }));
     }
     // A directly typed 8-digit employee number can be used without picking from the list.
-    if (/^\d{8}$/.test(value.trim())) {
-      setFilters((f) => ({ ...f, empNo: value.trim(), empName: '' }));
+    if (/^\d{8}$/.test(cleaned.trim())) {
+      setFilters((f) => ({ ...f, empNo: cleaned.trim(), empName: '' }));
       setPreviewError('');
     }
   };
@@ -287,7 +290,8 @@ export default function ReportsPage() {
                   onChange={(e) => onEmpQueryChange(e.target.value)}
                   onFocus={() => setEmpOpen(true)}
                   onBlur={() => setTimeout(() => setEmpOpen(false), 160)}
-                  placeholder="Type a name or employee number, e.g. 90000109 or Rajesh…"
+                  inputMode={/^\s*\d/.test(empQuery) ? 'numeric' : undefined}
+                  placeholder="Type a name or 8-digit employee number, e.g. 90000109 or Rajesh…"
                   aria-label="Select employee"
                 />
                 {empOpen && empQuery.trim().length >= 2 && !filters.empNo && (

@@ -23,6 +23,8 @@ public class SpaController {
             "/employees",
             "/training-types",
             "/reports",
+            "/audit",
+            "/reset-password",
             "/settings",
             "/participant/{token}"
     })

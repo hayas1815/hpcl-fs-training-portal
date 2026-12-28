@@ -20,8 +20,10 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Question bank management: add/edit questions and bulk upload a CSV question bank. */
@@ -33,13 +35,16 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final TrainingTypeRepository trainingTypeRepository;
     private final Validator validator;
+    private final AuditService auditService;
 
     public QuestionService(QuestionRepository questionRepository,
                            TrainingTypeRepository trainingTypeRepository,
-                           Validator validator) {
+                           Validator validator,
+                           AuditService auditService) {
         this.questionRepository = questionRepository;
         this.trainingTypeRepository = trainingTypeRepository;
         this.validator = validator;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -63,26 +68,57 @@ public class QuestionService {
         q.setTrainingType(type);
         apply(q, request);
         q.setActive(true);
-        return toDto(questionRepository.save(q), type);
+        Question saved = questionRepository.save(q);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("trainingType", type.getName());
+        details.put("questionText", saved.getQuestionText());
+        details.put("correctOption", saved.getCorrectOption());
+        auditService.record("QUESTION_CREATED", AuditService.CATEGORY_QUESTION, "Question", saved.getId(),
+                type.getName(), "Added a question to " + type.getName(), details,
+                "QUESTION_CREATE", auditService.snapshotQuestion(saved));
+        return toDto(saved, type);
     }
 
     @Transactional
     public QuestionDtos.QuestionDto update(String id, QuestionDtos.QuestionRequest request) {
         Question q = requireQuestion(id);
+        AuditSnapshots.QuestionSnapshot before = auditService.snapshotQuestion(q);
         TrainingType type = requireType(request.trainingTypeId());
         q.setTrainingType(type);
         apply(q, request);
         // Editing a previously removed question brings it back into the active bank.
         q.setActive(true);
-        return toDto(questionRepository.save(q), type);
+        Question saved = questionRepository.save(q);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("trainingType", type.getName());
+        details.put("questionText", saved.getQuestionText());
+        details.put("correctOption", saved.getCorrectOption());
+        auditService.record("QUESTION_UPDATED", AuditService.CATEGORY_QUESTION, "Question", saved.getId(),
+                type.getName(), "Updated a question in " + type.getName(), details,
+                "QUESTION_UPDATE", before);
+        return toDto(saved, type);
     }
 
     /** Soft delete: the question disappears from the bank but old attempts can still be reviewed. */
     @Transactional
     public void delete(String id) {
         Question q = requireQuestion(id);
+        AuditSnapshots.QuestionSnapshot before = auditService.snapshotQuestion(q);
         q.setActive(false);
         questionRepository.save(q);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("trainingType", q.getTrainingType().getName());
+        details.put("questionText", q.getQuestionText());
+        auditService.record("QUESTION_REMOVED", AuditService.CATEGORY_QUESTION, "Question", q.getId(),
+                q.getTrainingType().getName(),
+                "Removed a question from " + q.getTrainingType().getName() + " (" + summarize(q.getQuestionText()) + ")",
+                details, "QUESTION_DELETE", before);
+    }
+
+    private static String summarize(String text) {
+        if (text == null) return "";
+        String clean = text.trim();
+        return clean.length() <= 80 ? clean : clean.substring(0, 77) + "...";
     }
 
     @Transactional
@@ -115,6 +151,7 @@ public class QuestionService {
 
         int imported = 0;
         List<String> errors = new ArrayList<>();
+        List<String> createdIds = new ArrayList<>();
         try (CSVParser parser = csvFormat().parse(new StringReader(content))) {
             if (!hasColumn(parser, "question")) {
                 throw ApiException.badRequest("The header row must contain the columns: " + TEMPLATE_HEADER + ". Download the template and keep the header unchanged.");
@@ -142,7 +179,8 @@ public class QuestionService {
                     q.setTrainingType(type);
                     apply(q, req);
                     q.setActive(true);
-                    questionRepository.save(q);
+                    Question saved = questionRepository.save(q);
+                    createdIds.add(saved.getId());
                     imported++;
                 } catch (ApiException ex) {
                     if (errors.size() < 50) {
@@ -152,6 +190,15 @@ public class QuestionService {
             }
         } catch (IOException | IllegalArgumentException ex) {
             throw ApiException.badRequest("The CSV file could not be read. " + ex.getMessage());
+        }
+        if (imported > 0) {
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("trainingType", type.getName());
+            details.put("imported", imported);
+            details.put("errorCount", errors.size());
+            auditService.record("QUESTIONS_IMPORTED", AuditService.CATEGORY_QUESTION, "Question", null,
+                    type.getName(), "Imported " + imported + " question(s) into " + type.getName(),
+                    details, "QUESTION_IMPORT", new AuditSnapshots.QuestionImportUndo(createdIds));
         }
         return new QuestionDtos.QuestionImportResult(imported, errors);
     }

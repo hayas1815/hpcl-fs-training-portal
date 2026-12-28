@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { EmptyState, PageLoader, PhaseBadge, Stars } from '../components/Ui.jsx';
-import { fmtDate, frequencyLabel, pluralize, todayISO } from '../format.js';
+import { fmtDate, frequencyLabel, todayISO } from '../format.js';
 
 export default function DashboardPage() {
   const [data, setData] = useState(null);
@@ -36,46 +36,6 @@ export default function DashboardPage() {
           <Link to="/trainings/new" className="btn btn-primary">New Training Session</Link>
         </div>
       </div>
-
-      <section className="card">
-        <div className="stat-grid">
-          <div className="stat-cell">
-            <span>Employees in master</span>
-            <strong>{data.totalEmployees}</strong>
-            <em>Active employees, all departments</em>
-          </div>
-          <div className="stat-cell">
-            <span>Training sessions</span>
-            <strong>{data.sessionsThisYear} <small>this year</small></strong>
-            <em>{data.totalSessions} sessions on record</em>
-          </div>
-          <div className="stat-cell">
-            <span>Marked Present</span>
-            <strong>{data.presentTotal}</strong>
-            <em>Scored 7/10 or above in the assessment</em>
-          </div>
-          <div className="stat-cell">
-            <span>Awaiting assessment</span>
-            <strong>{data.awaitingTotal}</strong>
-            <em>Not attempted the online test yet</em>
-          </div>
-          <div className="stat-cell">
-            <span>Marked Absent</span>
-            <strong>{data.absentTotal}</strong>
-            <em>Scored below 7/10 in the assessment</em>
-          </div>
-          <div className="stat-cell stat-cell-alert">
-            <span>Pending compliance</span>
-            <strong>{data.pendingCompliance}</strong>
-            <em>Across {pluralize(data.recurringProgrammes, 'recurring programme')}</em>
-          </div>
-          <div className="stat-cell">
-            <span>Average feedback</span>
-            <strong>{data.feedbackAverage ? data.feedbackAverage.toFixed(2) : '—'} <small>/ 5</small></strong>
-            <em>{data.totalFeedback} feedback responses</em>
-          </div>
-        </div>
-      </section>
 
       <div className="dash-grid">
         <section className="card span-2">

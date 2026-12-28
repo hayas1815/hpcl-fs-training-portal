@@ -49,6 +49,11 @@ public class EmployeeController {
         return employeeService.departments();
     }
 
+    @GetMapping("/by-department")
+    public List<EmployeeDtos.EmployeeDto> byDepartment(@RequestParam String department) {
+        return employeeService.activeByDepartment(department);
+    }
+
     @GetMapping("/import-template")
     public ResponseEntity<ByteArrayResource> importTemplate() {
         byte[] bytes = employeeService.templateCsv().getBytes(StandardCharsets.UTF_8);

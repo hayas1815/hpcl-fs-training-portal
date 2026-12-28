@@ -10,6 +10,7 @@ CREATE TABLE fs_app_user (
   username VARCHAR2(60) NOT NULL UNIQUE,
   password_hash VARCHAR2(100) NOT NULL,
   full_name VARCHAR2(120) NOT NULL,
+  email VARCHAR2(120),
   user_role VARCHAR2(30) NOT NULL,
   active NUMBER(1) DEFAULT 1 NOT NULL,
   created_at TIMESTAMP NOT NULL
@@ -150,5 +151,37 @@ CREATE TABLE fs_feedback (
     duration_rating BETWEEN 1 AND 5 AND facility_rating BETWEEN 1 AND 5
   )
 );
+
+CREATE TABLE fs_password_reset_token (
+  id VARCHAR2(36) PRIMARY KEY,
+  user_id VARCHAR2(36) NOT NULL,
+  token_hash VARCHAR2(64) NOT NULL UNIQUE,
+  expires_at TIMESTAMP NOT NULL,
+  used_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL,
+  CONSTRAINT fk_fs_reset_user FOREIGN KEY (user_id) REFERENCES fs_app_user(id) ON DELETE CASCADE
+);
+CREATE INDEX ix_fs_reset_user ON fs_password_reset_token(user_id);
+
+CREATE TABLE fs_audit_log (
+  id VARCHAR2(36) PRIMARY KEY,
+  occurred_at TIMESTAMP NOT NULL,
+  actor VARCHAR2(80) NOT NULL,
+  action VARCHAR2(60) NOT NULL,
+  category VARCHAR2(30) NOT NULL,
+  entity_type VARCHAR2(40),
+  entity_id VARCHAR2(64),
+  entity_label VARCHAR2(255),
+  summary VARCHAR2(1000) NOT NULL,
+  details_json CLOB,
+  undoable NUMBER(1) DEFAULT 0 NOT NULL,
+  undo_type VARCHAR2(50),
+  undo_payload_json CLOB,
+  undone NUMBER(1) DEFAULT 0 NOT NULL,
+  undone_at TIMESTAMP,
+  undone_by VARCHAR2(80)
+);
+CREATE INDEX ix_fs_audit_occurred ON fs_audit_log(occurred_at);
+CREATE INDEX ix_fs_audit_category ON fs_audit_log(category);
 
 -- Grants are normally assigned to this schema by its DBA. Keep all application tables in FS_TRAINING.

@@ -19,8 +19,11 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Employee master: search (used for auto-population) and CSV bulk import. */
@@ -33,15 +36,17 @@ public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
     private final Validator validator;
+    private final AuditService auditService;
 
-    public EmployeeService(EmployeeRepository employeeRepository, Validator validator) {
+    public EmployeeService(EmployeeRepository employeeRepository, Validator validator, AuditService auditService) {
         this.employeeRepository = employeeRepository;
         this.validator = validator;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
     public EmployeeDtos.EmployeePageDto search(String q, String department, int page, int size) {
-        String query = q == null ? "" : q.trim();
+        String query = normalizeQuery(q);
         String dept = department == null || department.isBlank() ? null : department.trim();
         int safeSize = Math.min(Math.max(size, 5), 100);
         int safePage = Math.max(page, 0);
@@ -56,12 +61,33 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<EmployeeDtos.EmployeeDto> quickSearch(String q, int limit) {
-        String query = q == null ? "" : q.trim();
+        String query = normalizeQuery(q);
         int safeLimit = Math.min(Math.max(limit, 1), 20);
         List<Employee> found = query.isEmpty()
                 ? employeeRepository.findActive(null, PageRequest.of(0, safeLimit)).getContent()
                 : employeeRepository.quickSearch(query, PageRequest.of(0, safeLimit));
         return found.stream().map(this::toDto).toList();
+    }
+
+    /** All active employees of a department, sorted by employee number (for bulk attendance selection). */
+    @Transactional(readOnly = true)
+    public List<EmployeeDtos.EmployeeDto> activeByDepartment(String department) {
+        String dept = clean(department);
+        if (dept.isEmpty()) {
+            return List.of();
+        }
+        return employeeRepository.findByActiveTrueAndDepartmentOrderByEmpNoAsc(dept).stream()
+                .map(this::toDto).toList();
+    }
+
+    /** Employee-number searches are limited to 8 digits; text searches (by name) pass through unchanged. */
+    static String normalizeQuery(String raw) {
+        String query = raw == null ? "" : raw.trim();
+        if (!query.isEmpty() && Character.isDigit(query.charAt(0))) {
+            String digits = query.replaceAll("\\D", "");
+            return digits.length() > 8 ? digits.substring(0, 8) : digits;
+        }
+        return query;
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +120,19 @@ public class EmployeeService {
         }
         Employee employee = new Employee();
         apply(employee, request);
-        return toDto(employeeRepository.save(employee));
+        Employee saved = employeeRepository.save(employee);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("empNo", saved.getEmpNo());
+        details.put("name", saved.getName());
+        details.put("department", saved.getDepartment());
+        details.put("section", saved.getSection());
+        details.put("designation", saved.getDesignation());
+        details.put("email", saved.getEmail());
+        auditService.record("EMPLOYEE_CREATED", AuditService.CATEGORY_EMPLOYEE, "Employee", saved.getId(),
+                saved.getEmpNo() + " – " + saved.getName(),
+                "Added employee " + saved.getEmpNo() + " – " + saved.getName() + " (" + saved.getDepartment() + ")",
+                details, "EMPLOYEE_CREATE", auditService.snapshotEmployee(saved));
+        return toDto(saved);
     }
 
     @Transactional
@@ -115,6 +153,9 @@ public class EmployeeService {
         int updated = 0;
         int skipped = 0;
         List<String> errors = new ArrayList<>();
+        List<String> createdIds = new ArrayList<>();
+        List<AuditSnapshots.EmployeeSnapshot> updatedBefore = new ArrayList<>();
+        Set<String> capturedUpdates = new HashSet<>();
 
         try (CSVParser parser = csvFormat().parse(new StringReader(content))) {
             if (!hasColumn(parser, "empNo") || !hasColumn(parser, "name")) {
@@ -142,11 +183,14 @@ public class EmployeeService {
                     boolean isNew = employee == null;
                     if (isNew) {
                         employee = new Employee();
+                    } else if (capturedUpdates.add(employee.getId())) {
+                        updatedBefore.add(auditService.snapshotEmployee(employee));
                     }
                     apply(employee, req);
-                    employeeRepository.save(employee);
+                    Employee saved = employeeRepository.save(employee);
                     if (isNew) {
                         imported++;
+                        createdIds.add(saved.getId());
                     } else {
                         updated++;
                     }
@@ -159,6 +203,17 @@ public class EmployeeService {
             }
         } catch (IOException | IllegalArgumentException ex) {
             throw ApiException.badRequest("The CSV file could not be read. " + ex.getMessage());
+        }
+        if (imported > 0 || updated > 0) {
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("file", filename);
+            details.put("imported", imported);
+            details.put("updated", updated);
+            details.put("skipped", skipped);
+            auditService.record("EMPLOYEES_IMPORTED", AuditService.CATEGORY_EMPLOYEE, "Employee", null, filename,
+                    "Imported employee CSV (" + imported + " added, " + updated + " updated, " + skipped + " skipped)",
+                    details, "EMPLOYEE_IMPORT",
+                    new AuditSnapshots.EmployeeImportUndo(createdIds, updatedBefore));
         }
         return new EmployeeDtos.ImportResult(imported, updated, skipped, errors);
     }

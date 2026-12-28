@@ -75,16 +75,7 @@ public class NotificationService {
         }
 
         try {
-            JavaMailSenderImpl sender = new JavaMailSenderImpl();
-            sender.setHost(host); sender.setPort(port);
-            if (username != null && !username.isBlank()) { sender.setUsername(username); sender.setPassword(password); }
-            Properties props = sender.getJavaMailProperties();
-            props.put("mail.smtp.auth", !username.isBlank());
-            props.put("mail.smtp.starttls.enable", Boolean.toString(startTls));
-            props.put("mail.smtp.ssl.enable", Boolean.toString(ssl));
-            props.put("mail.smtp.connectiontimeout", "10000");
-            props.put("mail.smtp.timeout", "10000");
-
+            JavaMailSender sender = buildSender();
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(mailFrom); message.setTo(employee.getEmail()); message.setSubject(subject); message.setText(body);
             sender.send(message);
@@ -96,6 +87,44 @@ public class NotificationService {
             record.setErrorMessage(ex.getClass().getSimpleName() + ": " + ex.getMessage());
         }
         repository.save(record);
+    }
+
+    /**
+     * Emails a password reset link to the F&S officer. Returns true only when SMTP is enabled and
+     * the message was accepted; when false the caller can show the demo reset link instead.
+     */
+    public boolean sendPasswordReset(String recipientEmail, String fullName, String username, String resetLink) {
+        if (!mailEnabled || recipientEmail == null || recipientEmail.isBlank()) {
+            return false;
+        }
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(mailFrom);
+            message.setTo(recipientEmail.trim());
+            message.setSubject("HPCL F&S Training Portal – password reset");
+            message.setText("Dear " + (fullName == null || fullName.isBlank() ? "F&S Officer" : fullName) + ",\n\n"
+                    + "A password reset was requested for the F&S Officer account '" + username + "'.\n"
+                    + "Use the link below to set a new password:\n" + resetLink + "\n\n"
+                    + "This link is valid for a limited time and can be used only once. "
+                    + "If you did not request this, you can ignore this email.");
+            buildSender().send(message);
+            return true;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private JavaMailSenderImpl buildSender() {
+        JavaMailSenderImpl sender = new JavaMailSenderImpl();
+        sender.setHost(host); sender.setPort(port);
+        if (username != null && !username.isBlank()) { sender.setUsername(username); sender.setPassword(password); }
+        Properties props = sender.getJavaMailProperties();
+        props.put("mail.smtp.auth", username != null && !username.isBlank());
+        props.put("mail.smtp.starttls.enable", Boolean.toString(startTls));
+        props.put("mail.smtp.ssl.enable", Boolean.toString(ssl));
+        props.put("mail.smtp.connectiontimeout", "10000");
+        props.put("mail.smtp.timeout", "10000");
+        return sender;
     }
 
     private String sessionMessage(TrainingSession session, Employee employee, String action) {

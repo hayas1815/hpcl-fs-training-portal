@@ -11,6 +11,7 @@ const NAV = [
   { to: '/employees', label: 'Employees' },
   { to: '/training-types', label: 'Training Types' },
   { to: '/reports', label: 'Reports' },
+  { to: '/audit', label: 'Audit' },
   { to: '/settings', label: 'Settings' },
 ];
 

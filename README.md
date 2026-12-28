@@ -147,9 +147,27 @@ set APP_JWT_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 set APP_OFFICER_USERNAME=fs.officer
 set APP_OFFICER_PASSWORD=replace-with-a-production-password
 set APP_OFFICER_NAME=F&S Nodal Officer
+set APP_OFFICER_EMAIL=fs.officer@hpcl.in
+set APP_UI_BASE_URL=http://SERVER_IP:8080
+set APP_PASSWORD_RESET_EXPIRY_MINUTES=30
 set SERVER_PORT=8080
 set APP_CORS_ORIGINS=http://SERVER_IP:8080
 ```
+
+Optional email/SMTP settings for password-reset emails (when these are disabled or delivery fails, the forgot-password screen shows a one-time demo reset link instead):
+
+```bat
+set APP_MAIL_ENABLED=true
+set APP_MAIL_FROM=no-reply@hpcl.in
+set APP_SMTP_HOST=smtp.example.hpcl.in
+set APP_SMTP_PORT=587
+set APP_SMTP_USERNAME=your-smtp-username
+set APP_SMTP_PASSWORD=your-smtp-password
+set APP_SMTP_STARTTLS=true
+set APP_SMTP_SSL=false
+```
+
+The officer's registered email (`APP_OFFICER_EMAIL`) must match the mailbox that should receive reset links. The reset link is built from `APP_UI_BASE_URL` (for example `http://SERVER_IP:8080/reset-password?token=...`).
 
 For persistent Windows environment variables:
 
@@ -222,8 +240,9 @@ http://SERVER_IP:8080/login
 8. Create a test session using non-real/sanitised data.
 9. Test participant verification, 10-question assessment, pass/fail and feedback.
 10. Test all six reports, Excel and PDF exports.
-11. Ask the DBA to inspect Oracle tables and application logs.
-12. Configure backup and restore for the Oracle schema.
+11. Test the Audit section (recorded actions, filters and undo/recovery) and the forgot/reset password flow.
+12. Ask the DBA to inspect Oracle tables and application logs.
+13. Configure backup and restore for the Oracle schema.
 
 For recurring compliance names, the seed/type names must match the source requirements exactly:
 
@@ -258,6 +277,14 @@ The employee number must be exactly 8 digits.
 question,optionA,optionB,optionC,optionD,correctOption
 What is the first step when a fire is detected?,Raise the alarm,Ignore it,Finish the task,Wait for a call,A
 ```
+
+## Portal features
+
+- **Employee-number searches:** every employee search box in the portal (trainers, attendance, employees, reports) accepts an employee number of at most 8 digits. Name searches are still supported.
+- **Add a whole department to a session:** while creating or editing a session, or adding attendees from the session page, select a department and click **Add all employees of department**. Every active employee of that department is added to the attendance list; existing attendees, trainers and inactive records are skipped automatically.
+- **Forgot password (prepared for email/SMTP):** the officer login page has a **Forgot password?** link. A single-use reset token is generated for the F&S Officer account and, when mail is configured, emailed to the registered address. While email delivery is disabled, the screen shows a demo reset link so the password can be changed immediately. Tokens expire after `APP_PASSWORD_RESET_EXPIRY_MINUTES` (default 30 minutes) and only their SHA-256 hash is stored.
+- **Share session information separately:** every training session has **Share with trainers** (editable schedule, venue, trainer, participant-count and assessment message with Copy, WhatsApp and Gmail actions) and **Share with employees** (employee message plus the participant link, QR code, Copy, WhatsApp and Gmail BCC actions).
+- **Audit & recovery:** every important action (logins, password changes, session create/update/delete, attendance changes, assessment resets, employee and question master changes, imports) is recorded in the **Audit** section with actor, time and details. Actions that can be safely reversed store a recovery snapshot so they can be undone (for example a deleted session or removed attendee can be restored). Undo actions are themselves recorded.
 
 ## Important operating rules
 

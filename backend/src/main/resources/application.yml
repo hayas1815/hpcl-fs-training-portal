@@ -50,6 +50,11 @@ app:
     username: ${APP_OFFICER_USERNAME:fs.officer}
     password: ${APP_OFFICER_PASSWORD:Fs@12345}
     full-name: ${APP_OFFICER_NAME:F&S Nodal Officer}
+    email: ${APP_OFFICER_EMAIL:fs.officer@hpcl.in}
+  password-reset:
+    expiry-minutes: ${APP_PASSWORD_RESET_EXPIRY_MINUTES:30}
+  # Base URL used when building the password reset link that is emailed to the officer.
+  ui-base-url: ${APP_UI_BASE_URL:http://localhost:8080}
 
 ---
 # ---------------------------------------------------------------------------

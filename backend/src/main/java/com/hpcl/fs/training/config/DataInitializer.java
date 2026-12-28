@@ -37,6 +37,7 @@ public class DataInitializer implements CommandLineRunner {
     private final String officerUsername;
     private final String officerPassword;
     private final String officerFullName;
+    private final String officerEmail;
     private final boolean seedDemo;
 
     public DataInitializer(AppUserRepository userRepository,
@@ -47,6 +48,7 @@ public class DataInitializer implements CommandLineRunner {
                            @Value("${app.officer.username:fs.officer}") String officerUsername,
                            @Value("${app.officer.password:Fs@12345}") String officerPassword,
                            @Value("${app.officer.full-name:F&S Nodal Officer}") String officerFullName,
+                           @Value("${app.officer.email:fs.officer@hpcl.in}") String officerEmail,
                            @Value("${app.seed-demo:false}") boolean seedDemo) {
         this.userRepository = userRepository;
         this.trainingTypeRepository = trainingTypeRepository;
@@ -56,6 +58,7 @@ public class DataInitializer implements CommandLineRunner {
         this.officerUsername = officerUsername;
         this.officerPassword = officerPassword;
         this.officerFullName = officerFullName;
+        this.officerEmail = officerEmail;
         this.seedDemo = seedDemo;
     }
 
@@ -77,13 +80,22 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedOfficer() {
-        if (userRepository.existsByUsernameIgnoreCase(officerUsername)) {
+        Optional<AppUser> existing = userRepository.findByUsernameIgnoreCase(officerUsername);
+        if (existing.isPresent()) {
+            AppUser user = existing.get();
+            // Backfill the recovery email for accounts created before the forgot-password feature.
+            if (officerEmail != null && !officerEmail.isBlank()
+                    && (user.getEmail() == null || user.getEmail().isBlank())) {
+                user.setEmail(officerEmail.trim());
+                userRepository.save(user);
+            }
             return;
         }
         AppUser user = new AppUser();
         user.setUsername(officerUsername);
         user.setPasswordHash(passwordEncoder.encode(officerPassword));
         user.setFullName(officerFullName);
+        user.setEmail(officerEmail == null ? null : officerEmail.trim());
         user.setRole("OFFICER");
         user.setActive(true);
         user.setCreatedAt(LocalDateTime.now());

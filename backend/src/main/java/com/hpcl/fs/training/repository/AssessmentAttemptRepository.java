@@ -19,6 +19,8 @@ public interface AssessmentAttemptRepository extends JpaRepository<AssessmentAtt
 
     boolean existsByAttendanceId(String attendanceId);
 
+    long countByQuestionIdsContaining(String questionId);
+
     List<AssessmentAttempt> findByAttendanceIdIn(Collection<String> attendanceIds);
 
     void deleteByAttendanceId(String attendanceId);

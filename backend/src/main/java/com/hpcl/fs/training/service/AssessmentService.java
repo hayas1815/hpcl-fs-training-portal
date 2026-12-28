@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,6 +43,7 @@ public class AssessmentService {
     private final AssessmentAttemptRepository attemptRepository;
     private final FeedbackRepository feedbackRepository;
     private final QuestionRepository questionRepository;
+    private final AuditService auditService;
 
     @Value("${app.assessment.retake-limit:-1}")
     private int retakeLimit;
@@ -50,12 +52,14 @@ public class AssessmentService {
                              AttendanceRepository attendanceRepository,
                              AssessmentAttemptRepository attemptRepository,
                              FeedbackRepository feedbackRepository,
-                             QuestionRepository questionRepository) {
+                             QuestionRepository questionRepository,
+                             AuditService auditService) {
         this.sessionRepository = sessionRepository;
         this.attendanceRepository = attendanceRepository;
         this.attemptRepository = attemptRepository;
         this.feedbackRepository = feedbackRepository;
         this.questionRepository = questionRepository;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -159,9 +163,23 @@ public class AssessmentService {
             selected = new ArrayList<>(pool.subList(0, TrainingCatalog.QUESTIONS_PER_TEST));
             AssessmentAttempt created = new AssessmentAttempt();
             created.setAttendance(attendance);
-            created.setAttemptNumber((int) attemptRepository.countByAttendanceId(attendance.getId()) + 1);
+            int attemptNumber = (int) attemptRepository.countByAttendanceId(attendance.getId()) + 1;
+            created.setAttemptNumber(attemptNumber);
             created.setQuestionIds(selected.stream().map(Question::getId).collect(Collectors.joining(",")));
-            attemptRepository.save(created);
+            AssessmentAttempt savedAttempt = attemptRepository.save(created);
+            Employee employee = attendance.getEmployee();
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("sessionCode", session.getSessionCode());
+            details.put("trainingName", TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName()));
+            details.put("empNo", employee.getEmpNo());
+            details.put("employeeName", employee.getName());
+            details.put("attemptNumber", attemptNumber);
+            details.put("questionCount", selected.size());
+            auditService.recordAs(participantActor(employee), "ASSESSMENT_STARTED", AuditService.CATEGORY_ASSESSMENT,
+                    "AssessmentAttempt", savedAttempt.getId(), employee.getEmpNo() + " – " + employee.getName(),
+                    "Started assessment attempt " + attemptNumber + " for " + employee.getEmpNo() + " – "
+                            + employee.getName() + " in session " + session.getSessionCode(),
+                    details, null, null);
         } else {
             selected = loadInOrder(split(attempt.getQuestionIds()));
         }
@@ -204,6 +222,10 @@ public class AssessmentService {
         // Core rule: attendance is marked PRESENT only when the participant scores at least 7 out of 10.
         boolean passed = score >= TrainingCatalog.PASS_MARK;
         LocalDateTime now = LocalDateTime.now();
+        String previousStatus = attendance.getStatus().name();
+        Integer previousScore = attendance.getScore();
+        Integer previousTotalQuestions = attendance.getTotalQuestions();
+        LocalDateTime previousAttemptedAt = attendance.getAttemptedAt();
 
         attempt.setSelectedAnswers(String.join(",", normalized));
         attempt.setScore(score);
@@ -216,6 +238,27 @@ public class AssessmentService {
         attendance.setAttemptedAt(now);
         attendance.setStatus(passed ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT);
         attendanceRepository.save(attendance);
+
+        Employee employee = attendance.getEmployee();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName()));
+        details.put("empNo", employee.getEmpNo());
+        details.put("employeeName", employee.getName());
+        details.put("attemptNumber", attempt.getAttemptNumber());
+        details.put("score", score);
+        details.put("totalQuestions", questions.size());
+        details.put("passed", passed);
+        details.put("status", attendance.getStatus().name());
+        details.put("previousStatus", previousStatus);
+        auditService.recordAs(participantActor(employee), "ASSESSMENT_SUBMITTED", AuditService.CATEGORY_ASSESSMENT,
+                "AssessmentAttempt", attempt.getId(), employee.getEmpNo() + " – " + employee.getName(),
+                "Submitted assessment for " + employee.getEmpNo() + " – " + employee.getName() + " in session "
+                        + session.getSessionCode() + ": " + score + "/" + questions.size()
+                        + (passed ? " (Passed)" : " (Not qualified)"),
+                details, "ASSESSMENT_SUBMIT",
+                new AuditSnapshots.AssessmentSubmitUndo(attempt.getId(), attendance.getId(), previousStatus,
+                        previousScore, previousTotalQuestions, previousAttemptedAt));
 
         return buildResult(score, passed, attendance.getStatus(), questions, normalized);
     }
@@ -237,9 +280,29 @@ public class AssessmentService {
         String remarks = request.remarks() == null ? "" : request.remarks().trim();
         feedback.setRemarks(remarks.isEmpty() ? null : remarks);
         feedback.setSubmittedAt(LocalDateTime.now());
-        feedbackRepository.save(feedback);
+        Feedback saved = feedbackRepository.save(feedback);
         boolean passed = attendance.getStatus() == AttendanceStatus.PRESENT;
+        Employee employee = attendance.getEmployee();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName()));
+        details.put("empNo", employee.getEmpNo());
+        details.put("employeeName", employee.getName());
+        details.put("trainerRating", saved.getTrainerRating());
+        details.put("contentRating", saved.getContentRating());
+        details.put("durationRating", saved.getDurationRating());
+        details.put("facilityRating", saved.getFacilityRating());
+        auditService.recordAs(participantActor(employee), "FEEDBACK_SUBMITTED", AuditService.CATEGORY_FEEDBACK,
+                "Feedback", saved.getId(), employee.getEmpNo() + " – " + employee.getName(),
+                "Submitted training feedback for " + employee.getEmpNo() + " – " + employee.getName()
+                        + " in session " + session.getSessionCode(),
+                details, "FEEDBACK_SUBMIT",
+                new AuditSnapshots.FeedbackDeleteUndo(saved.getId(), attendance.getId()));
         return new PublicDtos.FeedbackThanksDto("Thank you! Your feedback has been recorded.", attendance.getStatus().name(), passed);
+    }
+
+    private static String participantActor(Employee employee) {
+        return "participant:" + employee.getEmpNo();
     }
 
     // ------------------------------------------------------------------

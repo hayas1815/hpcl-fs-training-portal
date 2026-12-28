@@ -5,7 +5,7 @@ import Icon from '../components/Icons.jsx';
 import { ConfirmDialog } from '../components/Modal.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { EmptyState, Field, PageLoader, StatusBadge } from '../components/Ui.jsx';
-import { addDaysISO, durationDays, fmtDate, frequencyLabel, pluralize } from '../format.js';
+import { addDaysISO, durationDays, fmtDate, frequencyLabel, limitEmpSearch, pluralize } from '../format.js';
 
 const DURATIONS = ['1 hr', '2 hrs', '3 hrs', '4 hrs', '1 day', '2 days', '3 days', '4 days', '5 days'];
 const HOURS = { '1 hr': 1, '2 hrs': 2, '3 hrs': 3, '4 hrs': 4, '1 day': 8, '2 days': 16, '3 days': 24, '4 days': 32, '5 days': 40 };
@@ -72,7 +72,18 @@ export default function TrainingFormPage() {
   const [attendanceBusy, setAttendanceBusy] = useState(false);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [removeBusy, setRemoveBusy] = useState(false);
+  const [departments, setDepartments] = useState([]);
+  const [deptPick, setDeptPick] = useState('');
+  const [deptBusy, setDeptBusy] = useState(false);
   const formRef = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    api('/employees/departments')
+      .then((list) => { if (alive) setDepartments(Array.isArray(list) ? list : []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // Initial load: training types + (in edit mode) the session.
   useEffect(() => {
@@ -294,6 +305,70 @@ export default function TrainingFormPage() {
     }
   };
 
+  const addWholeDepartment = async () => {
+    if (!deptPick) {
+      toast.info('Select a department first.');
+      return;
+    }
+    setDeptBusy(true);
+    setBulkReport(null);
+    try {
+      const list = await api(`/employees/by-department?department=${encodeURIComponent(deptPick)}`);
+      if (!list || list.length === 0) {
+        toast.info(`No active employees found in ${deptPick}.`);
+        return;
+      }
+      const messages = [];
+      if (isEdit) {
+        const existingNos = new Set((session?.attendees || []).map((a) => a.empNo));
+        const existing = list.filter((e) => existingNos.has(e.empNo));
+        const fresh = list.filter((e) => !existingNos.has(e.empNo));
+        if (existing.length > 0) messages.push(`${existing.length} employee(s) already on the attendance list`);
+        if (fresh.length === 0) {
+          setBulkReport({ added: 0, messages });
+          toast.info(`All active employees of ${deptPick} are already on the attendance list.`);
+          return;
+        }
+        let added = 0;
+        for (let i = 0; i < fresh.length; i += 500) {
+          const chunk = fresh.slice(i, i + 500).map((e) => e.empNo);
+          const res = await api(`/sessions/${id}/attendance`, { method: 'POST', body: { empNos: chunk } });
+          setSession(res.session);
+          added += res.added;
+          if (res.skippedDetails?.length) messages.push(...res.skippedDetails);
+        }
+        setBulkReport({ added, messages });
+        if (added > 0) toast.success(`${pluralize(added, 'employee')} from ${deptPick} added to the attendance list.`);
+        else toast.info(`No new employees from ${deptPick} were added.`);
+      } else {
+        const existingNos = new Set(attendees.map((a) => a.empNo));
+        const trainerNos = new Set(form.trainers.map((t) => t.employeeNo).filter(Boolean));
+        const trainerNames = new Set(form.trainers.map((t) => (t.name || '').trim().toLowerCase()).filter(Boolean));
+        const isTrainer = (e) => trainerNos.has(e.empNo) || trainerNames.has((e.name || '').trim().toLowerCase());
+        const trainers = list.filter(isTrainer);
+        const existing = list.filter((e) => !isTrainer(e) && existingNos.has(e.empNo));
+        const fresh = list.filter((e) => !isTrainer(e) && !existingNos.has(e.empNo));
+        if (existing.length > 0) messages.push(`${existing.length} employee(s) already on the attendance list`);
+        if (trainers.length > 0) messages.push(`${trainers.length} employee(s) are assigned as trainers and were skipped`);
+        if (fresh.length === 0) {
+          setBulkReport({ added: 0, messages });
+          toast.info(`No new employees from ${deptPick} could be added.`);
+          return;
+        }
+        setAttendees((prev) => {
+          const have = new Set(prev.map((a) => a.empNo));
+          return [...prev, ...fresh.filter((e) => !have.has(e.empNo))];
+        });
+        setBulkReport({ added: fresh.length, messages });
+        toast.success(`${pluralize(fresh.length, 'employee')} from ${deptPick} added to the attendance list.`);
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeptBusy(false);
+    }
+  };
+
   const confirmRemove = async () => {
     if (!removeTarget) return;
     setRemoveBusy(true);
@@ -508,11 +583,12 @@ export default function TrainingFormPage() {
                 <input
                   type="text"
                   value={trainerQuery}
-                  onChange={(e) => { setTrainerQuery(e.target.value); setTrainerOpen(true); setErrors((er) => ({ ...er, trainers: undefined, trainerQuery: undefined })); }}
+                  onChange={(e) => { setTrainerQuery(limitEmpSearch(e.target.value)); setTrainerOpen(true); setErrors((er) => ({ ...er, trainers: undefined, trainerQuery: undefined })); }}
                   onFocus={() => setTrainerOpen(true)}
                   onBlur={() => setTimeout(() => setTrainerOpen(false), 160)}
                   onKeyDown={onTrainerKeyDown}
-                  placeholder="Search trainer by name or employee number, or type a full name…"
+                  inputMode={/^\s*\d/.test(trainerQuery) ? 'numeric' : undefined}
+                  placeholder="Search trainer by name or 8-digit employee number, or type a full name…"
                   aria-label="Search or type trainer"
                 />
                 <button type="button" className="btn btn-ghost btn-sm" onClick={addTypedTrainer}>
@@ -552,10 +628,11 @@ export default function TrainingFormPage() {
                 <input
                   type="text"
                   value={empQuery}
-                  onChange={(e) => { setEmpQuery(e.target.value); setEmpOpen(true); }}
+                  onChange={(e) => { setEmpQuery(limitEmpSearch(e.target.value)); setEmpOpen(true); }}
                   onFocus={() => setEmpOpen(true)}
                   onBlur={() => setTimeout(() => setEmpOpen(false), 160)}
-                  placeholder="Search employee by name or employee number…"
+                  inputMode={/^\s*\d/.test(empQuery) ? 'numeric' : undefined}
+                  placeholder="Search employee by name or 8-digit employee number…"
                   aria-label="Search employee to add to attendance"
                 />
                 {empOpen && empQuery.trim().length >= 2 && (
@@ -584,6 +661,20 @@ export default function TrainingFormPage() {
                   {bulkBusy || attendanceBusy ? 'Adding…' : 'Add numbers'}
                 </button>
               </div>
+            </div>
+
+            <div className="dept-add-row">
+              <label className="inline-select">
+                <span>Add whole department</span>
+                <select value={deptPick} onChange={(e) => setDeptPick(e.target.value)} aria-label="Select department to add all employees" disabled={deptBusy || attendanceBusy}>
+                  <option value="">Select department…</option>
+                  {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+              <button type="button" className="btn btn-ghost" onClick={addWholeDepartment} disabled={!deptPick || deptBusy || attendanceBusy}>
+                <Icon name="users" size={15} /> {deptBusy ? 'Adding department…' : 'Add all employees of department'}
+              </button>
+              <span className="field-hint dept-add-hint">Selecting a department adds every active employee of that department to the attendance list.</span>
             </div>
 
             {bulkReport && (bulkReport.added > 0 || bulkReport.messages.length > 0) && (
@@ -704,7 +795,7 @@ export default function TrainingFormPage() {
         <ConfirmDialog
           title="Remove from attendance list?"
           message={removeTarget.hasAttemptOrFeedback
-            ? `${removeTarget.label} has already attempted the assessment or given feedback. Removing them will also delete their attempt and feedback. This cannot be undone.`
+            ? `${removeTarget.label} has already attempted the assessment or given feedback. Removing them will also delete their attempt and feedback. The action can be reversed from the Audit section if needed.`
             : `Remove ${removeTarget.label} from this training session's attendance list?`}
           confirmLabel="Remove attendee"
           danger

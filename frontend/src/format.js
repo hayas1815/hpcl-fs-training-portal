@@ -93,3 +93,15 @@ export function titleCase(value) {
   if (!value) return '';
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
+
+/**
+ * Employee-number search inputs are limited to 8 digits. When the text starts with a
+ * digit only digits are kept (capped at 8); name searches are left untouched.
+ */
+export function limitEmpSearch(value) {
+  const raw = value == null ? '' : String(value);
+  if (/^\s*\d/.test(raw)) {
+    return raw.replace(/\D/g, '').slice(0, 8);
+  }
+  return raw;
+}

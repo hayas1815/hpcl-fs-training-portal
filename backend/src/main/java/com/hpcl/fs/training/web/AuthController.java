@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -37,5 +38,21 @@ public class AuthController {
                                               @Valid @RequestBody AuthDtos.ChangePasswordRequest request) {
         authService.changePassword(authentication.getName(), request);
         return Map.of("message", "Password changed successfully.");
+    }
+
+    @PostMapping("/forgot-password")
+    public AuthDtos.ForgotPasswordResponse forgotPassword(@Valid @RequestBody AuthDtos.ForgotPasswordRequest request) {
+        return authService.forgotPassword(request);
+    }
+
+    @GetMapping("/reset-password/validate")
+    public AuthDtos.ResetTokenValidation validateResetToken(@RequestParam(required = false) String token) {
+        return authService.validateResetToken(token);
+    }
+
+    @PostMapping("/reset-password")
+    public Map<String, String> resetPassword(@Valid @RequestBody AuthDtos.ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return Map.of("message", "Password reset successfully. You can now sign in with your new password.");
     }
 }

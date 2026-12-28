@@ -21,6 +21,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, String> 
 
     long countByStatus(AttendanceStatus status);
 
+    boolean existsByEmployeeId(String employeeId);
+
     @Query("""
             select a from Attendance a
             join fetch a.employee e

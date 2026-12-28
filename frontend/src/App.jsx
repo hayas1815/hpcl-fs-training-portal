@@ -1,12 +1,14 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Layout from './components/Layout.jsx';
+import AuditPage from './pages/AuditPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import EmployeesPage from './pages/EmployeesPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import ParticipantPage from './pages/ParticipantPage.jsx';
 import QuestionBankPage from './pages/QuestionBankPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import TrainingDetailPage from './pages/TrainingDetailPage.jsx';
 import TrainingFormPage from './pages/TrainingFormPage.jsx';
@@ -26,6 +28,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/participant/:token" element={<ParticipantPage />} />
       <Route
         element={(
@@ -43,6 +46,7 @@ export default function App() {
         <Route path="/employees" element={<EmployeesPage />} />
         <Route path="/training-types" element={<TrainingTypesPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/audit" element={<AuditPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

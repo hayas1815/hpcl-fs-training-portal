@@ -20,6 +20,8 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
 
     boolean existsByAccessToken(String accessToken);
 
+    boolean existsByTrainingTypeId(String trainingTypeId);
+
     List<TrainingSession> findBySessionCodeStartingWith(String prefix);
 
     @Query("select s from TrainingSession s where s.dateFrom <= :asOn")

@@ -21,6 +21,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, String> {
 
     List<Employee> findByActiveTrueOrderByDepartmentAscEmpNoAsc();
 
+    List<Employee> findByActiveTrueAndDepartmentOrderByEmpNoAsc(String department);
+
     // NOTE: Every query below is Oracle-safe: no `= ''` comparisons and no `LIKE ... ESCAPE ''`
     // (Oracle treats '' as NULL and H2 Oracle-mode inherits that). Blank searches use findActive instead.
     @Query("""

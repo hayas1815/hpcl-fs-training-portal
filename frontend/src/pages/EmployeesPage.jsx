@@ -4,6 +4,7 @@ import Icon from '../components/Icons.jsx';
 import Modal from '../components/Modal.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { EmptyState, Field, PageLoader, Pagination } from '../components/Ui.jsx';
+import { limitEmpSearch } from '../format.js';
 
 const emptyEmployee = {
   empNo: '', name: '', grade: '', designation: '', department: '', section: '',
@@ -207,7 +208,9 @@ export default function EmployeesPage() {
       <div className="toolbar card">
         <div className="search-box">
           <Icon name="search" size={17} />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by employee number or name…" aria-label="Search employees" />
+          <input type="search" value={query} onChange={(e) => setQuery(limitEmpSearch(e.target.value))}
+            inputMode={/^\s*\d/.test(query) ? 'numeric' : undefined}
+            placeholder="Search by 8-digit employee number or name…" aria-label="Search employees" />
         </div>
         <label className="inline-select">
           <span>Department</span>

@@ -6,7 +6,7 @@ import Icon from '../components/Icons.jsx';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { EmptyState, PageLoader, PhaseBadge, Stars, StatusBadge } from '../components/Ui.jsx';
-import { fmtDate, fmtDateTime, initials, pluralize } from '../format.js';
+import { fmtDate, fmtDateTime, initials, limitEmpSearch, pluralize } from '../format.js';
 
 async function copyText(text) {
   try {
@@ -33,6 +33,236 @@ async function copyText(text) {
   }
 }
 
+function sessionDateLabel(session) {
+  return `${fmtDate(session.dateFrom)}${session.dateTo !== session.dateFrom ? ` – ${fmtDate(session.dateTo)}` : ''}`;
+}
+
+function sessionTrainerLabel(session) {
+  if (!session.trainers || session.trainers.length === 0) return 'To be announced';
+  return session.trainers.map((t) => `${t.name}${t.employeeNo ? ` (${t.employeeNo})` : ' (guest faculty)'}`).join(' · ');
+}
+
+function buildTrainerMessage(session) {
+  return [
+    'HPCL Fire & Safety Training – Trainer Information',
+    '',
+    `Training: ${session.trainingName}`,
+    `Session code: ${session.sessionCode}`,
+    `Dates: ${sessionDateLabel(session)}`,
+    `Duration: ${session.duration} (${session.trainingHours} training hours)`,
+    `Venue: ${session.venue}`,
+    `Trainer(s): ${sessionTrainerLabel(session)}`,
+    `Participants: ${session.totalAttendees}`,
+    '',
+    'Assessment: participants answer 10 randomly selected questions; pass mark is 7/10.',
+    'Please report to the venue on time and carry the session materials.',
+    'For any changes or queries, contact the F&S Nodal Officer.',
+  ].join('\n');
+}
+
+function buildEmployeeMessage(session, participantUrl) {
+  return [
+    'HPCL Fire & Safety Training – Participant Information',
+    '',
+    'You are scheduled to attend:',
+    `Training: ${session.trainingName}`,
+    `Session code: ${session.sessionCode}`,
+    `Dates: ${sessionDateLabel(session)}`,
+    `Duration: ${session.duration} (${session.trainingHours} training hours)`,
+    `Venue: ${session.venue}`,
+    `Trainer(s): ${sessionTrainerLabel(session)}`,
+    '',
+    'Open your participant link:',
+    participantUrl,
+    '',
+    'Enter your 8-digit employee number to verify your details. Complete the assessment (10 questions, pass mark 7/10) and submit feedback using the same link.',
+  ].join('\n');
+}
+
+function TrainerShareModal({ session, onClose }) {
+  const toast = useToast();
+  const [message, setMessage] = useState(() => buildTrainerMessage(session));
+  const [trainerEmails, setTrainerEmails] = useState([]);
+  const [loadingEmails, setLoadingEmails] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    const empNos = Array.from(new Set((session.trainers || []).map((t) => t.employeeNo).filter(Boolean)));
+    if (empNos.length === 0) {
+      setTrainerEmails([]);
+      setLoadingEmails(false);
+      return () => { alive = false; };
+    }
+    setLoadingEmails(true);
+    Promise.allSettled(empNos.map((no) => api(`/employees/${encodeURIComponent(no)}`)))
+      .then((results) => {
+        if (!alive) return;
+        const emails = results
+          .filter((r) => r.status === 'fulfilled')
+          .map((r) => r.value?.email?.trim())
+          .filter(Boolean);
+        setTrainerEmails(Array.from(new Set(emails)));
+      })
+      .finally(() => { if (alive) setLoadingEmails(false); });
+    return () => { alive = false; };
+  }, [session.id]);
+
+  const subject = encodeURIComponent(`Training session ${session.sessionCode} – ${session.trainingName}`);
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  const gmailHref = 'https://mail.google.com/mail/?view=cm&fs=1'
+    + (trainerEmails.length > 0 ? `&to=${encodeURIComponent(trainerEmails.join(','))}` : '')
+    + `&su=${subject}&body=${encodeURIComponent(message)}`;
+
+  const copyMessage = async () => {
+    const ok = await copyText(message);
+    if (ok) toast.success('Trainer message copied to clipboard.');
+    else toast.error('Could not copy automatically. Select the message text and copy it manually.');
+  };
+
+  return (
+    <Modal
+      title="Share with trainers"
+      subtitle={`${session.trainingName} · ${session.sessionCode}`}
+      onClose={onClose}
+      size="md"
+      footer={<button type="button" className="btn btn-primary" onClick={onClose}>Close</button>}
+    >
+      <div className="form-stack">
+        <div className="inline-note share-note">
+          <Icon name="users" size={15} />
+          <span>This message contains only trainer information – schedule, venue, trainer names, participant count and assessment pass mark. It does not include the employee participant link.</span>
+        </div>
+        <label className="field">
+          <span className="field-label">Message for trainers</span>
+          <textarea
+            className="share-message"
+            rows={13}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            aria-label="Trainer sharing message"
+          />
+          <span className="field-hint">You can edit this message before copying or sending it.</span>
+        </label>
+        <div className="share-actions">
+          <button type="button" className="btn btn-primary btn-sm" onClick={copyMessage}>
+            <Icon name="copy" size={15} /> Copy message
+          </button>
+          <a className="btn btn-ghost btn-sm" href={whatsappHref} target="_blank" rel="noreferrer">
+            <Icon name="external" size={15} /> WhatsApp
+          </a>
+          <a className="btn btn-ghost btn-sm" href={gmailHref} target="_blank" rel="noreferrer">
+            <Icon name="mail" size={15} /> Email trainers
+          </a>
+        </div>
+        {trainerEmails.length > 0 ? (
+          <p className="share-recipient-note">
+            Gmail will open with the trainer email{trainerEmails.length > 1 ? 's' : ''} in the recipient field: {trainerEmails.join(', ')}
+          </p>
+        ) : !loadingEmails ? (
+          <p className="share-recipient-note">No trainer email address was found in the employee master. Gmail will open without a recipient so you can enter one manually.</p>
+        ) : (
+          <p className="share-recipient-note">Looking up trainer email addresses…</p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function EmployeeShareModal({ session, participantUrl, onClose }) {
+  const toast = useToast();
+  const [message, setMessage] = useState(() => buildEmployeeMessage(session, participantUrl));
+  const attendeeEmails = useMemo(
+    () => Array.from(new Set((session.attendees || []).map((a) => a.email?.trim()).filter(Boolean))),
+    [session.attendees],
+  );
+
+  const copyLink = async () => {
+    const ok = await copyText(participantUrl);
+    if (ok) toast.success('Participant link copied to clipboard.');
+    else toast.error('Could not copy automatically. Select the link text and copy it manually.');
+  };
+
+  const copyMessage = async () => {
+    const ok = await copyText(message);
+    if (ok) toast.success('Employee message copied to clipboard.');
+    else toast.error('Could not copy automatically. Select the message text and copy it manually.');
+  };
+
+  const subject = encodeURIComponent(`Training session ${session.sessionCode} – ${session.trainingName}`);
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  const gmailHref = 'https://mail.google.com/mail/?view=cm&fs=1'
+    + (attendeeEmails.length > 0 ? `&bcc=${encodeURIComponent(attendeeEmails.join(','))}` : '')
+    + `&su=${subject}&body=${encodeURIComponent(message)}`;
+
+  return (
+    <Modal
+      title="Share with employees"
+      subtitle={`${session.trainingName} · ${session.sessionCode}`}
+      onClose={onClose}
+      size="md"
+      footer={<button type="button" className="btn btn-primary" onClick={onClose}>Close</button>}
+    >
+      <div className="form-stack">
+        <div className="share-grid">
+          <div className="share-qr">
+            <QRCodeCanvas value={participantUrl} size={196} bgColor="#ffffff" fgColor="#0b2a5b" level="M" marginSize={2} />
+            <span className="muted">Scan to open on a phone</span>
+          </div>
+          <div className="share-info">
+            <p><strong>How employees use this link</strong></p>
+            <ol className="share-steps">
+              <li>Open the link on a phone or computer connected to the same network.</li>
+              <li>Enter their <b>8-digit employee number</b> and verify their details.</li>
+              <li>Start the assessment: <b>10 random questions</b>, one attempt. Score <b>7 or more</b> to be marked <b>Present</b>.</li>
+              <li>Submit feedback (4 ratings + remarks) any time after verifying.</li>
+            </ol>
+            <div className="share-url"><code>{participantUrl}</code></div>
+            <div className="share-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={copyLink}><Icon name="copy" size={15} /> Copy link</button>
+              <a className="btn btn-ghost btn-sm" href={participantUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Open participant page</a>
+            </div>
+            {!session.assessmentOpen && <div className="inline-note inline-note-warn"><Icon name="lock" size={14} /> Assessment window is closed – participants can verify and give feedback, but cannot start the test.</div>}
+            {!session.assessmentReady && <div className="inline-note inline-note-warn"><Icon name="alert" size={14} /> Question bank has {session.questionBankCount} of {session.requiredQuestions} required questions – the test cannot start yet.</div>}
+          </div>
+        </div>
+
+        <div className="divider-label"><span>or send the employee information message with the link</span></div>
+        <label className="field">
+          <span className="field-label">Message for employees</span>
+          <textarea
+            className="share-message"
+            rows={10}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            aria-label="Employee sharing message"
+          />
+          <span className="field-hint">You can edit this message before copying or sending it.</span>
+        </label>
+        <div className="share-actions">
+          <button type="button" className="btn btn-primary btn-sm" onClick={copyMessage}>
+            <Icon name="copy" size={15} /> Copy message
+          </button>
+          <a className="btn btn-ghost btn-sm" href={whatsappHref} target="_blank" rel="noreferrer">
+            <Icon name="external" size={15} /> WhatsApp
+          </a>
+          {attendeeEmails.length > 0 && (
+            <a className="btn btn-ghost btn-sm" href={gmailHref} target="_blank" rel="noreferrer">
+              <Icon name="mail" size={15} /> Email attendees
+            </a>
+          )}
+        </div>
+        {attendeeEmails.length > 0 ? (
+          <p className="share-recipient-note">
+            Gmail will open in a new tab with all {attendeeEmails.length} attendee email address{attendeeEmails.length > 1 ? 'es' : ''} added in BCC so each employee receives the message privately.
+          </p>
+        ) : (
+          <p className="share-recipient-note">No attendee email addresses are available yet. Add attendees with an email address to enable email sharing.</p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function AddAttendeeModal({ session, onClose, onUpdated }) {
   const toast = useToast();
   const [query, setQuery] = useState('');
@@ -41,6 +271,17 @@ function AddAttendeeModal({ session, onClose, onUpdated }) {
   const [bulkText, setBulkText] = useState('');
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [deptPick, setDeptPick] = useState('');
+  const [deptBusy, setDeptBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api('/employees/departments')
+      .then((list) => { if (alive) setDepartments(Array.isArray(list) ? list : []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     const q = query.trim();
@@ -92,6 +333,57 @@ function AddAttendeeModal({ session, onClose, onUpdated }) {
     if (res && res.added > 0) setBulkText('');
   };
 
+  const addDepartment = async () => {
+    if (!deptPick) {
+      toast.info('Select a department first.');
+      return;
+    }
+    setDeptBusy(true);
+    setReport(null);
+    try {
+      const list = await api(`/employees/by-department?department=${encodeURIComponent(deptPick)}`);
+      if (!list || list.length === 0) {
+        setReport({ added: 0, messages: [`No active employees found in ${deptPick}.`] });
+        return;
+      }
+      const existing = new Set(session.attendees.map((a) => a.empNo));
+      const fresh = list.filter((e) => !existing.has(e.empNo));
+      const messages = [];
+      if (list.length > fresh.length) messages.push(`${list.length - fresh.length} employee(s) already on the attendance list`);
+      if (fresh.length === 0) {
+        setReport({ added: 0, messages });
+        toast.info(`All active employees of ${deptPick} are already on the attendance list.`);
+        return;
+      }
+      let added = 0;
+      let failed = false;
+      for (let i = 0; i < fresh.length; i += 500) {
+        const chunk = fresh.slice(i, i + 500).map((e) => e.empNo);
+        setBusy(true);
+        try {
+          const res = await api(`/sessions/${session.id}/attendance`, { method: 'POST', body: { empNos: chunk } });
+          onUpdated(res.session);
+          added += res.added;
+          if (res.skippedDetails?.length) messages.push(...res.skippedDetails);
+        } catch (err) {
+          toast.error(err.message);
+          messages.push(err.message);
+          failed = true;
+          break;
+        } finally {
+          setBusy(false);
+        }
+      }
+      setReport({ added, messages });
+      if (added > 0) toast.success(`${pluralize(added, 'attendee')} from ${deptPick} added to the attendance list.`);
+      else if (!failed) toast.info(`No new employees from ${deptPick} were added.`);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeptBusy(false);
+    }
+  };
+
   return (
     <Modal
       title="Add attendees"
@@ -109,8 +401,9 @@ function AddAttendeeModal({ session, onClose, onUpdated }) {
               type="text"
               autoFocus
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type a name or employee number (at least 2 characters)…"
+              onChange={(e) => setQuery(limitEmpSearch(e.target.value))}
+              inputMode={/^\s*\d/.test(query) ? 'numeric' : undefined}
+              placeholder="Type a name or 8-digit employee number (at least 2 characters)…"
             />
           </div>
         </label>
@@ -144,10 +437,25 @@ function AddAttendeeModal({ session, onClose, onUpdated }) {
           <span className="field-hint">Separate numbers with a space, comma or new line. Unknown or inactive employees are skipped with a reason.</span>
         </label>
         <div>
-          <button type="button" className="btn btn-primary" onClick={addBulk} disabled={busy || !bulkText.trim()}>
+          <button type="button" className="btn btn-primary" onClick={addBulk} disabled={busy || deptBusy || !bulkText.trim()}>
             {busy ? 'Adding…' : 'Add to attendance list'}
           </button>
         </div>
+
+        <div className="divider-label"><span>or add every employee of a department</span></div>
+        <label className="field">
+          <span className="field-label">Department</span>
+          <div className="dept-add-row">
+            <select value={deptPick} onChange={(e) => setDeptPick(e.target.value)} disabled={busy || deptBusy} aria-label="Select department to add all employees">
+              <option value="">Select department…</option>
+              {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <button type="button" className="btn btn-ghost" onClick={addDepartment} disabled={!deptPick || busy || deptBusy}>
+              <Icon name="users" size={15} /> {deptBusy ? 'Adding…' : 'Add whole department'}
+            </button>
+          </div>
+          <span className="field-hint">Adds every active employee of the selected department. Existing attendees and trainers are skipped.</span>
+        </label>
 
         {report && (
           <div className={`alert ${report.messages.length > 0 ? 'alert-warning' : 'alert-success'}`}>
@@ -175,6 +483,7 @@ export default function TrainingDetailPage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('attendance');
   const [linkOpen, setLinkOpen] = useState(false);
+  const [trainerShareOpen, setTrainerShareOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -291,7 +600,8 @@ export default function TrainingDetailPage() {
           <div className="detail-actions">
             <Link to={`/trainings/${session.id}/edit`} className="btn btn-ghost"><Icon name="edit" size={16} /> Edit</Link>
             <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setDeleteOpen(true)}><Icon name="trash" size={16} /> Delete</button>
-            <button type="button" className="btn btn-primary" onClick={() => setLinkOpen(true)}><Icon name="qr" size={16} /> Participant link &amp; QR</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setTrainerShareOpen(true)}><Icon name="users" size={16} /> Share with trainers</button>
+            <button type="button" className="btn btn-primary" onClick={() => setLinkOpen(true)}><Icon name="qr" size={16} /> Share with employees</button>
           </div>
         </div>
 
@@ -483,32 +793,12 @@ export default function TrainingDetailPage() {
         )}
       </div>
 
+      {trainerShareOpen && (
+        <TrainerShareModal session={session} onClose={() => setTrainerShareOpen(false)} />
+      )}
+
       {linkOpen && (
-        <Modal title="Participant link & QR code" subtitle={`${session.trainingName} · ${session.sessionCode}`} onClose={() => setLinkOpen(false)} size="md"
-          footer={<button type="button" className="btn btn-primary" onClick={() => setLinkOpen(false)}>Close</button>}>
-          <div className="share-grid">
-            <div className="share-qr">
-              <QRCodeCanvas value={participantUrl} size={196} bgColor="#ffffff" fgColor="#0b2a5b" level="M" marginSize={2} />
-              <span className="muted">Scan to open on a phone</span>
-            </div>
-            <div className="share-info">
-              <p><strong>How participants use this link</strong></p>
-              <ol className="share-steps">
-                <li>Open the link on a phone or computer connected to the same network.</li>
-                <li>Enter their <b>8-digit employee number</b> and verify their details.</li>
-                <li>Start the assessment: <b>10 random questions</b>, one attempt. Score <b>7 or more</b> to be marked <b>Present</b>.</li>
-                <li>Submit feedback (4 ratings + remarks) any time after verifying.</li>
-              </ol>
-              <div className="share-url"><code>{participantUrl}</code></div>
-              <div className="share-actions">
-                <button type="button" className="btn btn-primary btn-sm" onClick={copyLink}><Icon name="copy" size={15} /> Copy link</button>
-                <a className="btn btn-ghost btn-sm" href={participantUrl} target="_blank" rel="noreferrer"><Icon name="external" size={15} /> Open participant page</a>
-              </div>
-              {!session.assessmentOpen && <div className="inline-note inline-note-warn"><Icon name="lock" size={14} /> Assessment window is closed – participants can verify and give feedback, but cannot start the test.</div>}
-              {!session.assessmentReady && <div className="inline-note inline-note-warn"><Icon name="alert" size={14} /> Question bank has {session.questionBankCount} of {session.requiredQuestions} required questions – the test cannot start yet.</div>}
-            </div>
-          </div>
-        </Modal>
+        <EmployeeShareModal session={session} participantUrl={participantUrl} onClose={() => setLinkOpen(false)} />
       )}
 
       {addOpen && (
@@ -518,7 +808,7 @@ export default function TrainingDetailPage() {
       {deleteOpen && (
         <ConfirmDialog
           title="Delete this training session?"
-          message={`${session.sessionCode} – ${session.trainingName} will be deleted together with its ${pluralize(session.totalAttendees, 'attendance record')}, assessment attempts and feedback. This cannot be undone.`}
+          message={`${session.sessionCode} – ${session.trainingName} will be deleted together with its ${pluralize(session.totalAttendees, 'attendance record')}, assessment attempts and feedback. You can recover it later from the Audit section.`}
           confirmLabel="Delete session"
           danger
           busy={actionBusy}
@@ -542,7 +832,7 @@ export default function TrainingDetailPage() {
         <ConfirmDialog
           title="Remove attendee?"
           message={removeTarget.attemptSubmitted || removeTarget.feedbackSubmitted
-            ? `${removeTarget.name} (${removeTarget.empNo}) has already attempted the assessment or given feedback. Removing them will delete their attempt and feedback as well.`
+            ? `${removeTarget.name} (${removeTarget.empNo}) has already attempted the assessment or given feedback. Removing them will delete their attempt and feedback as well. You can restore them from the Audit section if needed.`
             : `Remove ${removeTarget.name} (${removeTarget.empNo}) from this training session?`}
           confirmLabel="Remove attendee"
           danger

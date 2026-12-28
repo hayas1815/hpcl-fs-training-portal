@@ -49,6 +49,7 @@ public class SessionService {
     private final FeedbackRepository feedbackRepository;
     private final QuestionRepository questionRepository;
     private final NotificationService notificationService;
+    private final AuditService auditService;
 
     public SessionService(TrainingSessionRepository sessionRepository,
                           TrainingTypeRepository trainingTypeRepository,
@@ -57,7 +58,8 @@ public class SessionService {
                           AssessmentAttemptRepository attemptRepository,
                           FeedbackRepository feedbackRepository,
                           QuestionRepository questionRepository,
-                          NotificationService notificationService) {
+                          NotificationService notificationService,
+                          AuditService auditService) {
         this.sessionRepository = sessionRepository;
         this.trainingTypeRepository = trainingTypeRepository;
         this.employeeRepository = employeeRepository;
@@ -66,6 +68,7 @@ public class SessionService {
         this.feedbackRepository = feedbackRepository;
         this.questionRepository = questionRepository;
         this.notificationService = notificationService;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -127,6 +130,20 @@ public class SessionService {
                 if (!isTrainerEmployee(session, employee)) notificationService.assigned(session, employee);
             }
         }
+        AuditSnapshots.SessionFull snapshot = auditService.snapshotSession(session);
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", trainingName);
+        details.put("dateFrom", session.getDateFrom().toString());
+        details.put("dateTo", session.getDateTo().toString());
+        details.put("venue", session.getVenue());
+        details.put("attendeeCount", snapshot.attendance().size());
+        auditService.record("SESSION_CREATED", AuditService.CATEGORY_SESSION, "TrainingSession", session.getId(),
+                session.getSessionCode() + " – " + trainingName,
+                "Created training session " + session.getSessionCode() + " (" + trainingName + ") with "
+                        + snapshot.attendance().size() + " attendee(s)",
+                details, "SESSION_CREATE", snapshot);
         return toDetail(session);
     }
 
@@ -149,6 +166,7 @@ public class SessionService {
     @Transactional
     public SessionDtos.SessionDetailDto update(String id, SessionDtos.SessionRequest request) {
         TrainingSession session = requireSession(id);
+        AuditSnapshots.SessionFull before = auditService.snapshotSession(session);
         TrainingType type = requireType(request.trainingTypeId());
         boolean typeChanged = !type.getId().equals(session.getTrainingType().getId());
         boolean attemptsStarted = attendanceRepository.findBySessionId(id).stream()
@@ -178,12 +196,28 @@ public class SessionService {
         validateTrainerAttendeeConflicts(session, attendees);
         sessionRepository.save(session);
         for (Employee employee : attendees.values()) notificationService.updated(session, employee);
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", trainingName);
+        details.put("dateFrom", session.getDateFrom().toString());
+        details.put("dateTo", session.getDateTo().toString());
+        details.put("duration", session.getDuration());
+        details.put("venue", session.getVenue());
+        details.put("trainerCount", session.getTrainers().size());
+        auditService.record("SESSION_UPDATED", AuditService.CATEGORY_SESSION, "TrainingSession", session.getId(),
+                session.getSessionCode() + " – " + trainingName,
+                "Updated training session " + session.getSessionCode() + " (" + trainingName + ")",
+                details, "SESSION_UPDATE", before);
         return toDetail(session);
     }
 
     @Transactional
     public void delete(String id) {
         TrainingSession session = requireSession(id);
+        AuditSnapshots.SessionFull snapshot = auditService.snapshotSession(session);
+        String sessionCode = session.getSessionCode();
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
         List<Attendance> attendance = attendanceRepository.findBySessionId(id);
         List<String> attendanceIds = attendance.stream().map(Attendance::getId).toList();
         if (!attendanceIds.isEmpty()) {
@@ -196,13 +230,38 @@ public class SessionService {
         }
         sessionRepository.delete(session);
         sessionRepository.flush();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", sessionCode);
+        details.put("trainingName", trainingName);
+        details.put("attendeeCount", snapshot.attendance().size());
+        details.put("attemptCount", snapshot.attempts().size());
+        details.put("feedbackCount", snapshot.feedback().size());
+        auditService.record("SESSION_DELETED", AuditService.CATEGORY_SESSION, "TrainingSession", id,
+                sessionCode + " – " + trainingName,
+                "Deleted training session " + sessionCode + " (" + trainingName + ") and its attendance records",
+                details, "SESSION_DELETE", snapshot);
     }
 
     @Transactional
     public SessionDtos.SessionDetailDto setAssessmentOpen(String id, boolean open) {
         TrainingSession session = requireSession(id);
+        boolean previous = session.isAssessmentOpen();
+        if (previous == open) {
+            return toDetail(session);
+        }
         session.setAssessmentOpen(open);
         sessionRepository.save(session);
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", trainingName);
+        details.put("from", previous);
+        details.put("to", open);
+        auditService.record(open ? "ASSESSMENT_WINDOW_OPENED" : "ASSESSMENT_WINDOW_CLOSED", AuditService.CATEGORY_SESSION,
+                "TrainingSession", session.getId(), session.getSessionCode() + " – " + trainingName,
+                (open ? "Opened" : "Closed") + " the assessment window for session " + session.getSessionCode(),
+                details, "SESSION_ASSESSMENT_OPEN",
+                new AuditSnapshots.SessionAssessmentOpenUndo(session.getId(), previous));
         return toDetail(session);
     }
 
@@ -266,6 +325,19 @@ public class SessionService {
             attendanceRepository.saveAll(toSave);
             attendanceRepository.flush();
             for (Attendance attendance : toSave) notificationService.assigned(session, attendance.getEmployee());
+            List<String> attendanceIds = toSave.stream().map(Attendance::getId).toList();
+            List<String> addedEmpNos = toSave.stream().map(a -> a.getEmployee().getEmpNo()).toList();
+            String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("sessionCode", session.getSessionCode());
+            details.put("trainingName", trainingName);
+            details.put("addedEmpNos", addedEmpNos);
+            details.put("added", added);
+            details.put("skipped", skipped.size());
+            auditService.record("ATTENDEES_ADDED", AuditService.CATEGORY_ATTENDANCE, "TrainingSession", session.getId(),
+                    session.getSessionCode() + " – " + trainingName,
+                    "Added " + added + " attendee(s) to session " + session.getSessionCode() + " (" + trainingName + ")",
+                    details, "ATTENDANCE_ADD", new AuditSnapshots.AttendanceAddUndo(attendanceIds));
         }
         return new SessionDtos.AddAttendanceResult(added, skipped.size(), skipped, toDetail(session));
     }
@@ -277,15 +349,29 @@ public class SessionService {
         if (!attendance.getSession().getId().equals(sessionId)) {
             throw ApiException.notFound("Attendee record not found for this training session.");
         }
+        TrainingSession session = attendance.getSession();
+        Employee removedEmployee = attendance.getEmployee();
+        AuditSnapshots.AttendanceFull snapshot = auditService.snapshotAttendance(attendance);
         attemptRepository.deleteByAttendanceId(attendanceId);
         feedbackRepository.deleteByAttendanceId(attendanceId);
         attemptRepository.flush();
         feedbackRepository.flush();
-        TrainingSession session = attendance.getSession();
-        Employee removedEmployee = attendance.getEmployee();
         attendanceRepository.delete(attendance);
         attendanceRepository.flush();
         notificationService.removed(session, removedEmployee);
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", trainingName);
+        details.put("empNo", removedEmployee.getEmpNo());
+        details.put("employeeName", removedEmployee.getName());
+        details.put("attemptCount", snapshot.attempts().size());
+        details.put("feedbackCount", snapshot.feedback().size());
+        auditService.record("ATTENDEE_REMOVED", AuditService.CATEGORY_ATTENDANCE, "TrainingSession", session.getId(),
+                removedEmployee.getEmpNo() + " – " + removedEmployee.getName(),
+                "Removed " + removedEmployee.getEmpNo() + " – " + removedEmployee.getName()
+                        + " from session " + session.getSessionCode(),
+                details, "ATTENDANCE_REMOVE", snapshot);
         return toDetail(requireSession(sessionId));
     }
 
@@ -297,11 +383,27 @@ public class SessionService {
         if (!attendance.getSession().getId().equals(sessionId)) {
             throw ApiException.notFound("Attendee record not found for this training session.");
         }
+        AuditSnapshots.AttendanceState previous = auditService.snapshotAttendance(attendance).attendance();
         attendance.setStatus(AttendanceStatus.AWAITING_ASSESSMENT);
         attendance.setScore(null);
         attendance.setTotalQuestions(null);
         attendance.setAttemptedAt(null);
         attendanceRepository.save(attendance);
+        TrainingSession session = attendance.getSession();
+        Employee employee = attendance.getEmployee();
+        String trainingName = TrainingCatalog.displayName(session.getTrainingType(), session.getCustomTrainingName());
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("sessionCode", session.getSessionCode());
+        details.put("trainingName", trainingName);
+        details.put("empNo", employee.getEmpNo());
+        details.put("employeeName", employee.getName());
+        details.put("previousStatus", previous.status());
+        details.put("previousScore", previous.score());
+        auditService.record("ATTEMPT_RESET", AuditService.CATEGORY_ASSESSMENT, "Attendance", attendance.getId(),
+                employee.getEmpNo() + " – " + employee.getName(),
+                "Reset assessment attempt for " + employee.getEmpNo() + " – " + employee.getName()
+                        + " in session " + session.getSessionCode(),
+                details, "ATTEMPT_RESET", new AuditSnapshots.AttendanceResetUndo(previous));
         return toDetail(requireSession(sessionId));
     }
 
